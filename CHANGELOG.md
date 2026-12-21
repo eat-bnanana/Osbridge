@@ -2,6 +2,16 @@
 
 本文件记录 Osbridge 的版本变化。版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [1.1.0] - 2026-12-21
+
+在 1.0.0 的基础上加入版本检查和中英双语界面。
+
+### 新增
+
+- 启动后和设置页可从 GitHub Releases 检查更新，发现新版本后可前往下载
+- 界面支持中文 / English，可跟随系统，也可在设置中固定语言
+- 系统权限说明随 macOS 语言显示中文或英文
+
 ## [1.0.0] - 2026-12-21
 
 首个公开版本，提供可在局域网内使用的 macOS 客户端。
@@ -30,4 +40,5 @@
 - 暂不支持暂停、继续和断点续传
 - 应用使用本地签名，首次打开时 macOS 可能提示无法验证开发者
 
+[1.1.0]: https://github.com/eat-bnanana/Osbridge/releases/tag/v1.1.0
 [1.0.0]: https://github.com/eat-bnanana/Osbridge/releases/tag/v1.0.0
