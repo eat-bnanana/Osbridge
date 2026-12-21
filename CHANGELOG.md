@@ -2,6 +2,15 @@
 
 本文件记录 Osbridge 的版本变化。版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [1.3.0] - 2026-12-21
+
+在 1.2.0 的基础上补上删除本地文件后的结果提示和记录标识。
+
+### 新增
+
+- 删除本地文件后会提示成功或失败
+- 删除成功后，传输记录会标记「本地文件已删除」
+
 ## [1.2.0] - 2026-12-21
 
 在 1.1.0 的基础上加入局域网权限的重复申请。
@@ -50,6 +59,7 @@
 - 暂不支持暂停、继续和断点续传
 - 应用使用本地签名，首次打开时 macOS 可能提示无法验证开发者
 
+[1.3.0]: https://github.com/eat-bnanana/Osbridge/releases/tag/v1.3.0
 [1.2.0]: https://github.com/eat-bnanana/Osbridge/releases/tag/v1.2.0
 [1.1.0]: https://github.com/eat-bnanana/Osbridge/releases/tag/v1.1.0
 [1.0.0]: https://github.com/eat-bnanana/Osbridge/releases/tag/v1.0.0
