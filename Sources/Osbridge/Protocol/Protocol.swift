@@ -11,7 +11,7 @@ enum OsbridgeProtocol {
     static let receivePath = "/api/inbox"
     static let helloType = "osbridge:hello"
     static let platform = "darwin"
-    static let appVersion = "1.1.0"
+    static let appVersion = "1.2.0"
 }
 
 struct HelloPacket: Codable, Equatable {

@@ -16,7 +16,7 @@
   <img src="https://img.shields.io/badge/Swift-5.9%2B-F05138?logo=swift&logoColor=white" alt="Swift">
   <img src="https://img.shields.io/badge/protocol-osbridge--lan--v1-6B5CE7" alt="Protocol">
   <a href="CHANGELOG.md">
-    <img src="https://img.shields.io/badge/changelog-1.1.0-2CB574" alt="Changelog">
+    <img src="https://img.shields.io/badge/changelog-1.2.0-2CB574" alt="Changelog">
   </a>
 </p>
 
@@ -49,6 +49,7 @@ Osbridge 面向同一 Wi-Fi 或有线网络里的电脑。打开应用后，它�
 - **本机设置**：设备名称、保存位置、外观、语言、开机启动、菜单栏常驻
 - **检查更新**：启动时和设置页可从 GitHub Releases 检查新版本
 - **中英双语**：界面可跟随系统，或固定使用中文 / English
+- **局域网权限**：未允许时可在设置中重新申请本地网络访问
 - **局域网传输**：文件只在本地网络中传递
 
 <p align="center">
@@ -59,10 +60,10 @@ Osbridge 面向同一 Wi-Fi 或有线网络里的电脑。打开应用后，它�
 
 前往 [Releases](https://github.com/eat-bnanana/Osbridge/releases/latest) 下载最新的 macOS 安装包。
 
-1. 下载 `Osbridge-1.1.0-macOS.zip`
+1. 下载 `Osbridge-1.2.0-macOS.zip`
 2. 解压后把 `Osbridge.app` 拖到「应用程序」
 3. 首次打开时，如果系统提示无法验证开发者，请在 Finder 中右键应用，选择「打开」
-4. 系统询问局域网权限时，选择允许
+4. 系统询问局域网权限时，选择允许；如果之前没有允许，可在设置中重新申请
 
 当前安装包使用本地签名，适合个人安装和局域网试用。
 
@@ -102,7 +103,7 @@ swift test --disable-sandbox
 如果一直看不到对方设备，请检查：
 
 - 两台电脑是否在同一网络，且没有开启访客网络隔离
-- 系统是否已允许 Osbridge 访问局域网
+- 系统是否已允许 Osbridge 访问局域网；如果之前拒绝了，可在设置中重新申请
 - 防火墙是否放行 UDP `48922` 和 TCP `48921`
 
 ## 界面
@@ -162,7 +163,7 @@ Osbridge/
 
 ## 版本
 
-当前版本是 **1.1.0**。各版本变化见 [CHANGELOG.md](CHANGELOG.md)，安装包见 [Releases](https://github.com/eat-bnanana/Osbridge/releases)。
+当前版本是 **1.2.0**。各版本变化见 [CHANGELOG.md](CHANGELOG.md)，安装包见 [Releases](https://github.com/eat-bnanana/Osbridge/releases)。
 
 ## 文档
 

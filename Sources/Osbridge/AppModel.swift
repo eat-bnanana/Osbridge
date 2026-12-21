@@ -19,6 +19,8 @@ final class AppModel {
     var isDiscovering = false
     var discoveryFailed = false
     var hasNetwork = true
+    var localNetworkPermission: LocalNetworkPermissionStatus = LocalNetworkPermissionService.isRequired ? .unknown : .notRequired
+    var isRequestingLocalNetworkPermission = false
     var statusMessage = L10n.current.startingServices
     var lastError: String?
     var isDropTargeted = false
@@ -46,6 +48,9 @@ final class AppModel {
     private var isSending = false
     private var servicesRunning = false
     private var didCheckUpdatesOnLaunch = false
+    private var permissionMonitorTask: Task<Void, Never>?
+    private var didObserveAppActivation = false
+    private var permissionMonitorStartedAt = Date()
     private var receiveContinuation: CheckedContinuation<ReceiveDecision, Never>?
     private var incomingQueue: [IncomingReceiveRequest] = []
     private var incomingWaiters: [UUID: CheckedContinuation<ReceiveDecision, Never>] = [:]
@@ -77,10 +82,28 @@ final class AppModel {
 
     var networkStatus: NetworkStatus {
         if !hasNetwork { return .offline }
+        if localNetworkPermission == .denied { return .permissionDenied }
         if discoveryFailed { return .discoveryFailed }
         if isDiscovering && onlineDevices.isEmpty { return .scanning }
         if isListening { return .connected }
         return .scanning
+    }
+
+    var needsLocalNetworkPermission: Bool {
+        localNetworkPermission == .denied
+    }
+
+    var localNetworkPermissionStatusText: String {
+        switch localNetworkPermission {
+        case .notRequired, .granted:
+            return l10n.localNetworkPermissionGranted
+        case .denied:
+            return l10n.localNetworkPermissionDenied
+        case .requesting:
+            return l10n.requestingLocalNetworkPermission
+        case .unknown:
+            return l10n.localNetworkPermissionUnknown
+        }
     }
 
     var canSend: Bool {
@@ -148,7 +171,10 @@ final class AppModel {
         NotificationService.requestPermission()
         startPathMonitor()
         observeWindowClose()
+        observeAppActivation()
         startServices()
+        permissionMonitorStartedAt = Date()
+        startLocalNetworkPermissionMonitor()
         NSApp.setActivationPolicy(.regular)
         NSApp.activate(ignoringOtherApps: true)
         checkForUpdatesOnLaunch()
@@ -291,6 +317,8 @@ final class AppModel {
 
         inbox.start()
         discovery.start(deviceId: deviceId, deviceName: deviceName)
+        LocalNetworkPermissionService.triggerAlert()
+        Task { await refreshLocalNetworkPermission() }
     }
 
     func stopServices() {
@@ -366,6 +394,8 @@ final class AppModel {
     private func refreshLocalizedMessages() {
         if !hasNetwork {
             statusMessage = CopyText.noNetwork
+        } else if localNetworkPermission == .denied {
+            statusMessage = l10n.localNetworkPermissionDeniedHint
         } else if discoveryFailed {
             statusMessage = CopyText.discoveryFailed
         } else if !servicesRunning {
@@ -691,12 +721,120 @@ final class AppModel {
         }
     }
 
+    func requestLocalNetworkPermission() {
+        guard LocalNetworkPermissionService.isRequired else { return }
+        guard !isRequestingLocalNetworkPermission else { return }
+        isRequestingLocalNetworkPermission = true
+        localNetworkPermission = .requesting
+        statusMessage = l10n.requestingLocalNetworkPermission
+
+        Task {
+            LocalNetworkPermissionService.triggerAlert()
+            if servicesRunning {
+                stopServices()
+            }
+            startServices()
+
+            var granted = false
+            for _ in 0..<40 {
+                try? await Task.sleep(nanoseconds: 700_000_000)
+                let status = await LocalNetworkPermissionService.probe()
+                applyLocalNetworkPermission(status)
+                if status == .granted || status == .notRequired {
+                    granted = true
+                    break
+                }
+            }
+
+            isRequestingLocalNetworkPermission = false
+            if granted {
+                localNetworkPermission = .granted
+                if hasNetwork {
+                    statusMessage = l10n.listening
+                }
+            } else {
+                localNetworkPermission = .denied
+                statusMessage = l10n.localNetworkPermissionDeniedHint
+                LocalNetworkPermissionService.openSystemSettings()
+            }
+        }
+    }
+
+    func openLocalNetworkSettings() {
+        LocalNetworkPermissionService.openSystemSettings()
+    }
+
+    func refreshLocalNetworkPermission() async {
+        guard LocalNetworkPermissionService.isRequired else {
+            applyLocalNetworkPermission(.notRequired)
+            return
+        }
+        guard hasNetwork else { return }
+        if isRequestingLocalNetworkPermission { return }
+        let status = await LocalNetworkPermissionService.probe()
+        applyLocalNetworkPermission(status)
+    }
+
+    private func applyLocalNetworkPermission(_ status: LocalNetworkPermissionStatus) {
+        let previous = localNetworkPermission
+        if isRequestingLocalNetworkPermission, status != .granted, status != .notRequired {
+            return
+        }
+        if status == .denied,
+           previous == .unknown,
+           Date().timeIntervalSince(permissionMonitorStartedAt) < 12 {
+            return
+        }
+        localNetworkPermission = status
+        if status == .denied {
+            isDiscovering = false
+            statusMessage = l10n.localNetworkPermissionDeniedHint
+        } else if previous == .denied, status == .granted || status == .notRequired {
+            if !servicesRunning {
+                startServices()
+            } else {
+                stopServices()
+                startServices()
+            }
+            if hasNetwork {
+                statusMessage = isListening ? l10n.listening : l10n.startingServices
+            }
+        }
+    }
+
+    private func startLocalNetworkPermissionMonitor() {
+        permissionMonitorTask?.cancel()
+        permissionMonitorTask = Task { [weak self] in
+            try? await Task.sleep(nanoseconds: 1_200_000_000)
+            while !Task.isCancelled {
+                await self?.refreshLocalNetworkPermission()
+                try? await Task.sleep(nanoseconds: 3_000_000_000)
+            }
+        }
+    }
+
+    private func observeAppActivation() {
+        guard !didObserveAppActivation else { return }
+        didObserveAppActivation = true
+        NotificationCenter.default.addObserver(
+            forName: NSApplication.didBecomeActiveNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            Task { @MainActor in
+                await self?.refreshLocalNetworkPermission()
+            }
+        }
+    }
+
     private func startPathMonitor() {
         pathMonitor.pathUpdateHandler = { [weak self] path in
             Task { @MainActor in
                 self?.hasNetwork = path.status == .satisfied
                 if path.status != .satisfied {
                     self?.statusMessage = CopyText.noNetwork
+                } else {
+                    await self?.refreshLocalNetworkPermission()
                 }
             }
         }

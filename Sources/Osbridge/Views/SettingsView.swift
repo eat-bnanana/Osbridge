@@ -51,6 +51,29 @@ struct SettingsView: View {
                     }
                 }
 
+                if LocalNetworkPermissionService.isRequired {
+                    settingsCard(title: model.l10n.localNetworkSection) {
+                        Text(model.l10n.localNetworkPermissionHint)
+                            .font(.system(size: 12))
+                            .foregroundStyle(Theme.textSecondary)
+                        labeled(model.l10n.localNetworkSection, model.localNetworkPermissionStatusText)
+                        Text(model.needsLocalNetworkPermission ? model.l10n.localNetworkPermissionDeniedHint : model.l10n.localNetworkSettingsHint)
+                            .font(.system(size: 12))
+                            .foregroundStyle(Theme.textSecondary)
+                        HStack {
+                            Button(model.isRequestingLocalNetworkPermission ? model.l10n.requestingLocalNetworkPermission : (model.needsLocalNetworkPermission ? model.l10n.requestLocalNetworkPermissionAgain : model.l10n.requestLocalNetworkPermission)) {
+                                model.requestLocalNetworkPermission()
+                            }
+                            .buttonStyle(PrimaryButtonStyle())
+                            .disabled(model.isRequestingLocalNetworkPermission)
+                            Button(model.l10n.openLocalNetworkSettings) {
+                                model.openLocalNetworkSettings()
+                            }
+                            .buttonStyle(SecondaryButtonStyle())
+                        }
+                    }
+                }
+
                 settingsCard(title: model.l10n.saveLocationSection) {
                     labeled(model.l10n.currentPath, model.abbreviatedDownloadPath)
                     HStack {

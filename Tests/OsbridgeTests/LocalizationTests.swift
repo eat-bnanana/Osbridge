@@ -11,6 +11,8 @@ struct LocalizationTests {
         #expect(l10n.checkForUpdates == "Check for Updates")
         #expect(l10n.nearbyDeviceCount(1) == "1 nearby device")
         #expect(l10n.nearbyDeviceCount(2) == "2 nearby devices")
+        #expect(l10n.requestLocalNetworkPermissionAgain == "Request again")
+        #expect(l10n.localNetworkSection == "Local network access")
     }
 
     @Test func chineseCopyIsAvailable() {
@@ -20,6 +22,8 @@ struct LocalizationTests {
         #expect(l10n.settings == "设置")
         #expect(l10n.languageChinese == "中文")
         #expect(l10n.languageEnglish == "English")
+        #expect(l10n.requestLocalNetworkPermissionAgain == "重新申请权限")
+        #expect(l10n.openLocalNetworkSettings == "打开系统设置")
     }
 
     @Test func languagePreferenceResolvesExplicitChoices() {

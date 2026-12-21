@@ -231,11 +231,11 @@ struct HeaderBar: View {
             }
             Spacer()
             HStack(spacing: 8) {
-                ConnectedStatusArt(online: model.isListening && model.hasNetwork)
+                ConnectedStatusArt(online: model.isListening && model.hasNetwork && !model.needsLocalNetworkPermission)
                     .scaleEffect(0.55)
                     .frame(width: 36, height: 36)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(model.isListening ? model.l10n.connected : model.l10n.notReady)
+                    Text(model.isListening && !model.needsLocalNetworkPermission ? model.l10n.connected : model.l10n.notReady)
                         .font(.system(size: 13, weight: .semibold))
                         .foregroundStyle(Theme.textPrimary)
                     Text(model.l10n.nearbyDeviceCount(model.onlineDevices.count))

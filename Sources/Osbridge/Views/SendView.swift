@@ -61,7 +61,9 @@ struct SendView: View {
     private var devicePicker: some View {
         VStack(alignment: .leading, spacing: 12) {
             panelHeader(step: "01", title: model.l10n.destinationDevice, subtitle: model.l10n.destinationHint)
-            if model.onlineDevices.isEmpty {
+            if model.needsLocalNetworkPermission || model.localNetworkPermission == .requesting {
+                LocalNetworkPermissionCard()
+            } else if model.onlineDevices.isEmpty {
                 VStack(alignment: .leading, spacing: 12) {
                     Image(systemName: "network")
                         .font(.system(size: 22, weight: .semibold))

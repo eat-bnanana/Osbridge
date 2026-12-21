@@ -2,6 +2,16 @@
 
 本文件记录 Osbridge 的版本变化。版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [1.2.0] - 2026-12-21
+
+在 1.1.0 的基础上加入局域网权限的重复申请。
+
+### 新增
+
+- 如果第一次没有允许局域网访问，可在概览、发送页和设置中重新申请
+- 系统不再弹出询问时，可直接打开「隐私与安全性 → 本地网络」
+- 授权恢复后会自动重新搜索附近设备
+
 ## [1.1.0] - 2026-12-21
 
 在 1.0.0 的基础上加入版本检查和中英双语界面。
@@ -40,5 +50,6 @@
 - 暂不支持暂停、继续和断点续传
 - 应用使用本地签名，首次打开时 macOS 可能提示无法验证开发者
 
+[1.2.0]: https://github.com/eat-bnanana/Osbridge/releases/tag/v1.2.0
 [1.1.0]: https://github.com/eat-bnanana/Osbridge/releases/tag/v1.1.0
 [1.0.0]: https://github.com/eat-bnanana/Osbridge/releases/tag/v1.0.0

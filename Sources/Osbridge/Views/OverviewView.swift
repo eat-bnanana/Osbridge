@@ -7,6 +7,9 @@ struct OverviewView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
                 statusBanner
+                if model.needsLocalNetworkPermission || model.localNetworkPermission == .requesting {
+                    LocalNetworkPermissionCard()
+                }
                 readyCard
                 devicesSection
                 recentSection
@@ -33,6 +36,10 @@ struct OverviewView: View {
                 Text(CopyText.firewall)
                     .font(.system(size: 12))
                     .foregroundStyle(Theme.textSecondary)
+            } else if model.networkStatus == .permissionDenied {
+                Text(model.l10n.localNetworkPermissionDenied)
+                    .font(.system(size: 12))
+                    .foregroundStyle(Theme.textSecondary)
             }
         }
         .padding(14)
@@ -43,7 +50,7 @@ struct OverviewView: View {
         switch model.networkStatus {
         case .connected: return Theme.success
         case .scanning: return Theme.accent
-        case .offline, .discoveryFailed: return Theme.warning
+        case .offline, .discoveryFailed, .permissionDenied: return Theme.warning
         }
     }
 
@@ -93,7 +100,14 @@ struct OverviewView: View {
             Text(model.l10n.nearbyDevices)
                 .font(.system(size: 15, weight: .semibold))
                 .foregroundStyle(Theme.textPrimary)
-            if model.devices.isEmpty {
+            if model.needsLocalNetworkPermission {
+                Text(model.l10n.localNetworkPermissionDeniedHint)
+                    .font(.system(size: 13))
+                    .foregroundStyle(Theme.textSecondary)
+                    .padding(18)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .osCard()
+            } else if model.devices.isEmpty {
                 NearbyDevicesEmptyState()
             } else {
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 220), spacing: 12)], spacing: 12) {
@@ -134,6 +148,45 @@ struct OverviewView: View {
                 }
             }
         }
+    }
+}
+
+struct LocalNetworkPermissionCard: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 16) {
+            Image(systemName: "lock.laptopcomputer")
+                .font(.system(size: 20, weight: .semibold))
+                .foregroundStyle(Theme.warning)
+                .frame(width: 44, height: 44)
+                .background(Theme.warning.opacity(0.12), in: RoundedRectangle(cornerRadius: 13, style: .continuous))
+
+            VStack(alignment: .leading, spacing: 8) {
+                Text(model.l10n.localNetworkPermissionTitle)
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundStyle(Theme.textPrimary)
+                Text(model.localNetworkPermission == .denied ? model.l10n.localNetworkPermissionDeniedHint : model.l10n.localNetworkPermissionHint)
+                    .font(.system(size: 13))
+                    .foregroundStyle(Theme.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                HStack(spacing: 8) {
+                    Button(model.isRequestingLocalNetworkPermission ? model.l10n.requestingLocalNetworkPermission : model.l10n.requestLocalNetworkPermissionAgain) {
+                        model.requestLocalNetworkPermission()
+                    }
+                    .buttonStyle(PrimaryButtonStyle())
+                    .disabled(model.isRequestingLocalNetworkPermission)
+
+                    Button(model.l10n.openLocalNetworkSettings) {
+                        model.openLocalNetworkSettings()
+                    }
+                    .buttonStyle(SecondaryButtonStyle())
+                }
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(18)
+        .osCard()
     }
 }
 

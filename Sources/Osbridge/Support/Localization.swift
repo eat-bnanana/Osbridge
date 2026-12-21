@@ -104,6 +104,7 @@ struct L10n {
     var networkScanning: String { pick("正在扫描设备", "Scanning for devices") }
     var networkOffline: String { pick("未连接网络", "Offline") }
     var networkDiscoveryFailed: String { pick("发现服务未启动", "Discovery unavailable") }
+    var networkPermissionDenied: String { pick("需要局域网权限", "Local network access needed") }
 
     func remainingSeconds(_ value: Int) -> String {
         pick("剩余 \(value) 秒", "\(value) sec left")
@@ -184,6 +185,32 @@ struct L10n {
         )
     }
     var scanAgain: String { pick("重新扫描", "Scan again") }
+    var localNetworkPermissionTitle: String { pick("需要允许局域网访问", "Allow local network access") }
+    var localNetworkPermissionHint: String {
+        pick(
+            "Osbridge 需要局域网权限才能搜索附近设备并传输文件。如果之前没有允许，可以再次申请。",
+            "Osbridge needs local network access to find nearby devices and transfer files. If you declined earlier, you can request it again."
+        )
+    }
+    var localNetworkPermissionDeniedHint: String {
+        pick(
+            "系统目前未允许 Osbridge 访问局域网，所以无法搜索附近设备。可以再次申请；如果系统不再弹出询问，请在系统设置中打开开关。较新的 macOS 也可以先把 Osbridge 从列表中移除，再回到应用重新申请。",
+            "macOS is currently blocking Osbridge from the local network, so nearby devices cannot be found. Request access again. If the system prompt does not appear, turn the switch on in System Settings. On newer macOS versions you can also remove Osbridge from the list, then return here and request again."
+        )
+    }
+    var requestLocalNetworkPermission: String { pick("申请局域网权限", "Request local network access") }
+    var requestLocalNetworkPermissionAgain: String { pick("重新申请权限", "Request again") }
+    var requestingLocalNetworkPermission: String { pick("正在申请…", "Requesting…") }
+    var openLocalNetworkSettings: String { pick("打开系统设置", "Open System Settings") }
+    var localNetworkPermissionGranted: String { pick("已允许访问局域网", "Local network access allowed") }
+    var localNetworkPermissionUnknown: String { pick("尚未确认局域网权限", "Local network access not confirmed yet") }
+    var localNetworkSection: String { pick("局域网权限", "Local network access") }
+    var localNetworkSettingsHint: String {
+        pick(
+            "系统设置路径：隐私与安全性 → 本地网络。打开 Osbridge 的开关后，回到应用即可继续搜索设备。",
+            "Go to Privacy & Security → Local Network, turn on Osbridge, then return to the app to keep scanning."
+        )
+    }
 
     // MARK: - Send
 
@@ -263,6 +290,7 @@ struct L10n {
     var autoReceive: String { pick("自动接收文件", "Auto-receive files") }
     var autoReceiveOnHint: String { pick("开启后自动接收来自已发现设备的文件。", "Files from discovered devices are received automatically.") }
     var autoReceiveOffHint: String { pick("关闭后每次接收都需要确认。", "Each incoming file requires confirmation.") }
+    var localNetworkPermissionDenied: String { pick("未允许访问局域网", "Local network access denied") }
     var startupSection: String { pick("启动与菜单栏", "Startup and menu bar") }
     var launchAtLogin: String { pick("启动时打开", "Open at login") }
     var menuBarIcon: String { pick("菜单栏图标", "Menu bar icon") }
@@ -315,7 +343,7 @@ struct L10n {
     var accept: String { pick("接收", "Accept") }
     var help: String { pick("使用说明", "Help") }
     var howToUse: String { pick("如何使用 Osbridge", "How to use Osbridge") }
-    var helpStep1: String { pick("1. 两台电脑连接同一局域网，并打开 Osbridge。", "1. Connect both computers to the same local network and open Osbridge.") }
+    var helpStep1: String { pick("1. 两台电脑连接同一局域网，并打开 Osbridge。如果系统询问局域网权限，请选择允许；若之前拒绝了，可在概览或设置中重新申请。", "1. Connect both computers to the same local network and open Osbridge. Allow local network access if macOS asks. If you declined earlier, request it again from Overview or Settings.") }
     var helpStep2: String { pick("2. 在发送文件页选择对方设备。", "2. On the Send page, choose the other device.") }
     var helpStep3: String { pick("3. 拖入或选择文件后开始发送。", "3. Drag in or choose files, then start sending.") }
     var helpStep4: String { pick("4. 对方确认接收后，文件会保存到设定目录。", "4. After the other side accepts, the file is saved to the chosen folder.") }

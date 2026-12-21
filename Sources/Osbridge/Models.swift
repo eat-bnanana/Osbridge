@@ -232,6 +232,7 @@ enum NetworkStatus {
     case scanning
     case offline
     case discoveryFailed
+    case permissionDenied
 
     var title: String {
         switch self {
@@ -239,6 +240,7 @@ enum NetworkStatus {
         case .scanning: return L10n.current.networkScanning
         case .offline: return L10n.current.networkOffline
         case .discoveryFailed: return L10n.current.networkDiscoveryFailed
+        case .permissionDenied: return L10n.current.networkPermissionDenied
         }
     }
 }
