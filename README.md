@@ -5,7 +5,7 @@
 <h1 align="center">Osbridge</h1>
 
 <p align="center">
-  局域网文件传输工具。Mac 与 Windows 之间直接互传文件，不经过网盘，也不上传到第三方服务器。
+  局域网文件传输工具。Mac 与 Windows 之间直接互传文件，不经过网盘，也不上传到第三方服务器。(不定时更新)
 </p>
 
 <p align="center">
