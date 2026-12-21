@@ -66,15 +66,27 @@ struct OverviewView: View {
                 Text(model.l10n.localAddress(ip: LocalNetwork.primaryIPv4(), port: model.listenPort))
                     .font(.system(size: 12))
                     .foregroundStyle(.white.opacity(0.92))
-                Button(model.l10n.sendFiles) {
-                    model.sidebar = .send
+                HStack(spacing: 8) {
+                    Button(model.l10n.sendFiles) {
+                        model.sidebar = .send
+                    }
+                    .buttonStyle(.plain)
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(Theme.accent)
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 7)
+                    .background(Color.white, in: Capsule())
+
+                    Button(model.l10n.enterChatRoom) {
+                        model.openChatRoom()
+                    }
+                    .buttonStyle(.plain)
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 7)
+                    .background(Color.white.opacity(0.18), in: Capsule())
                 }
-                .buttonStyle(.plain)
-                .font(.system(size: 13, weight: .semibold))
-                .foregroundStyle(Theme.accent)
-                .padding(.horizontal, 12)
-                .padding(.vertical, 7)
-                .background(Color.white, in: Capsule())
             }
             Spacer()
             NetworkOrbitArt()

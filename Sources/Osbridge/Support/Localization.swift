@@ -75,6 +75,7 @@ struct L10n {
 
     var overview: String { pick("概览", "Overview") }
     var sendFiles: String { pick("发送文件", "Send") }
+    var chatRoom: String { pick("聊天室", "Chat") }
     var history: String { pick("传输记录", "History") }
     var settings: String { pick("设置", "Settings") }
 
@@ -132,6 +133,12 @@ struct L10n {
     var noDevice: String { pick("请先选择一台附近设备。", "Select a nearby device first.") }
     var noFiles: String { pick("请先添加要发送的文件。", "Add files to send first.") }
     var noSendableFiles: String { pick("没有可发送的文件", "No files to send") }
+    var emptyClipboard: String { pick("剪切板是空的，请先复制文本、图片或文件。", "The clipboard is empty. Copy text, an image, or files first.") }
+    var unsupportedClipboard: String { pick("当前剪切板内容无法发送，请复制文本、图片、PDF 或文件。", "This clipboard content cannot be sent. Copy text, an image, a PDF, or files.") }
+    var emptyChat: String { pick("请先输入要发送的消息。", "Enter a message first.") }
+    var chatTooLong: String { pick("消息太长，请缩短后再发送。", "The message is too long. Shorten it and try again.") }
+    var chatUnsupported: String { pick("对方还不支持聊天室。", "The other device does not support chat yet.") }
+    var chatSendFailed: String { pick("消息发送失败，请检查网络后重试。", "The message could not be sent. Check the network and try again.") }
     var noNetwork: String { pick("当前没有可用的网络连接，请连接 Wi-Fi 或以太网。", "No network connection. Connect to Wi-Fi or Ethernet.") }
     var noDevices: String { pick("暂未发现其他设备，请确认两台电脑连接同一个网络。", "No other devices found. Make sure both computers are on the same network.") }
     var deviceOffline: String { pick("目标设备已离线，请重新选择设备。", "The destination device is offline. Select a device again.") }
@@ -253,6 +260,55 @@ struct L10n {
     var sending: String { pick("传输中…", "Sending…") }
     var sendCompleted: String { pick("传输完成", "Sent") }
 
+    // MARK: - Chat
+
+    var enterChatRoom: String { pick("进入聊天室", "Enter chat") }
+    var chatMembers: String { pick("聊天室成员", "People in chat") }
+    var chatYou: String { pick("我", "You") }
+    var chatEmptyTitle: String { pick("还没有消息", "No messages yet") }
+    var chatEmptyHint: String { pick("进入聊天室后，可以直接给局域网里的设备发文字消息。", "Once you enter the chat room, you can send text messages to devices on the local network.") }
+    var chatPlaceholder: String { pick("输入消息，按回车发送", "Type a message and press Return") }
+    var sendChat: String { pick("发送", "Send") }
+    var chatSending: String { pick("发送中", "Sending") }
+    var chatFailed: String { pick("发送失败", "Failed") }
+    var chatNoPeers: String { pick("当前没有其他在线设备，消息会先留在本机。", "No other devices are online. The message will stay on this Mac.") }
+    var chatPartialFailed: String { pick("部分设备没有收到这条消息。", "Some devices did not receive this message.") }
+    func chatMemberCount(_ count: Int) -> String {
+        if language == .zhHans {
+            return "\(count) 人在聊天室"
+        }
+        return count == 1 ? "1 person in chat" : "\(count) people in chat"
+    }
+    var clipboardSection: String { pick("剪切板", "Clipboard") }
+    var clipboardHint: String { pick("读取当前剪切板，发送给已选设备", "Read the current clipboard and send it to the selected device") }
+    var clipboardEmpty: String { pick("剪切板为空", "Clipboard is empty") }
+    var clipboardEmptyHint: String { pick("复制文本、图片、PDF 或文件后，即可发送给指定设备。", "Copy text, an image, a PDF, or files, then send them to a device.") }
+    var clipboardUnsupported: String { pick("暂不支持这种剪切板内容", "This clipboard content is not supported") }
+    var clipboardUnsupportedHint: String { pick("目前支持文本、图片、PDF，以及在 Finder 中复制的文件。", "Text, images, PDFs, and files copied in Finder can be sent.") }
+    var clipboardText: String { pick("文本", "Text") }
+    var clipboardImage: String { pick("图片", "Image") }
+    var clipboardPDF: String { pick("PDF", "PDF") }
+    var clipboardFiles: String { pick("文件", "Files") }
+    var refreshClipboard: String { pick("刷新", "Refresh") }
+    var sendClipboard: String { pick("发送剪切板", "Send clipboard") }
+    var sendClipboardMenu: String { pick("发送剪切板…", "Send Clipboard…") }
+    func clipboardFilesSummary(count: Int, size: String) -> String {
+        if language == .zhHans {
+            return "\(count) 个文件，共 \(size)"
+        }
+        return count == 1 ? "1 file, \(size)" : "\(count) files, \(size)"
+    }
+    func clipboardKindTitle(_ kind: ClipboardContentKind) -> String {
+        switch kind {
+        case .empty: return clipboardEmpty
+        case .text: return clipboardText
+        case .image: return clipboardImage
+        case .pdf: return clipboardPDF
+        case .files: return clipboardFiles
+        case .unsupported: return clipboardUnsupported
+        }
+    }
+
     // MARK: - History
 
     var historyHint: String { pick("发送和接收记录会保存在本机。", "Sent and received files are stored on this Mac.") }
@@ -262,6 +318,9 @@ struct L10n {
     var receivedFrom: String { pick("来自", "From") }
     var sendAgain: String { pick("重新发送", "Send again") }
     var showInFinder: String { pick("打开所在文件夹", "Show in Finder") }
+    var receivedFileReady: String { pick("文件已保存，可以直接打开所在文件夹。", "The file was saved. You can open its folder now.") }
+    var openReceivedFile: String { pick("打开文件", "Open file") }
+    var dismissReceivedBanner: String { pick("关闭", "Dismiss") }
     var deleteRecord: String { pick("删除记录", "Delete record") }
     var deleteLocalFile: String { pick("删除本地文件", "Delete local file") }
     var localFileDeleted: String { pick("本地文件已删除", "Local file deleted") }
@@ -349,8 +408,9 @@ struct L10n {
     var howToUse: String { pick("如何使用 Osbridge", "How to use Osbridge") }
     var helpStep1: String { pick("1. 两台电脑连接同一局域网，并打开 Osbridge。如果系统询问局域网权限，请选择允许；若之前拒绝了，可在概览或设置中重新申请。", "1. Connect both computers to the same local network and open Osbridge. Allow local network access if macOS asks. If you declined earlier, request it again from Overview or Settings.") }
     var helpStep2: String { pick("2. 在发送文件页选择对方设备。", "2. On the Send page, choose the other device.") }
-    var helpStep3: String { pick("3. 拖入或选择文件后开始发送。", "3. Drag in or choose files, then start sending.") }
+    var helpStep3: String { pick("3. 拖入或选择文件后开始发送。也可以读取当前剪切板，发送给指定设备。", "3. Drag in or choose files, then start sending. You can also send the current clipboard to a device.") }
     var helpStep4: String { pick("4. 对方确认接收后，文件会保存到设定目录。", "4. After the other side accepts, the file is saved to the chosen folder.") }
+    var helpStep5: String { pick("5. 打开聊天室后，可以直接发送文字消息。", "5. Open the chat room to send text messages.") }
     var close: String { pick("关闭", "Close") }
     var transferMenu: String { pick("传输", "Transfer") }
     var chooseFilesToSend: String { pick("选择文件发送…", "Choose files to send…") }

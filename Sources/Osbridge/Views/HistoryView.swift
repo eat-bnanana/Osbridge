@@ -58,10 +58,19 @@ struct TransferRow: View {
                 Image(systemName: record.direction == .sending ? "arrow.up.circle.fill" : "arrow.down.circle.fill")
                     .foregroundStyle(record.direction == .sending ? Theme.accent : Theme.success)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(record.fileName)
-                        .font(.system(size: 14, weight: .semibold))
-                        .foregroundStyle(record.localFileDeleted ? Theme.textSecondary : Theme.textPrimary)
-                        .strikethrough(record.localFileDeleted)
+                    Button {
+                        if record.direction == .receiving, !record.localFileDeleted {
+                            model.openSavedFolder(for: record)
+                        }
+                    } label: {
+                        Text(record.fileName)
+                            .font(.system(size: 14, weight: .semibold))
+                            .foregroundStyle(record.localFileDeleted ? Theme.textSecondary : Theme.textPrimary)
+                            .strikethrough(record.localFileDeleted)
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(record.direction != .receiving || record.localFileDeleted)
+                    .help(record.direction == .receiving ? model.l10n.showInFinder : record.fileName)
                     Text(model.l10n.transferPeerLine(sending: record.direction == .sending, peer: record.peerName, size: FileOps.formatBytes(record.totalBytes)))
                         .font(.system(size: 12))
                         .foregroundStyle(Theme.textSecondary)
@@ -103,24 +112,29 @@ struct TransferRow: View {
                     .foregroundStyle(Theme.danger)
             }
 
-            if !compact {
+            if showsActions {
                 HStack(spacing: 14) {
-                    if record.status == .failed, record.direction == .sending {
+                    if !compact, record.status == .failed, record.direction == .sending {
                         Button(model.l10n.sendAgain) { model.retry(record) }
                             .buttonStyle(.plain)
                             .foregroundStyle(Theme.accentDark)
                     }
-                    if !record.localFileDeleted, record.savedPath != nil || record.direction == .receiving {
+                    if record.direction == .receiving, !record.localFileDeleted, record.status == .completed {
                         Button(model.l10n.showInFinder) { model.openSavedFolder(for: record) }
                             .buttonStyle(.plain)
                             .foregroundStyle(Theme.accentDark)
+                        if !compact {
+                            Button(model.l10n.openReceivedFile) { model.openReceivedFile(record) }
+                                .buttonStyle(.plain)
+                                .foregroundStyle(Theme.accentDark)
+                        }
                     }
-                    if record.status == .completed || record.status == .failed {
+                    if !compact, record.status == .completed || record.status == .failed {
                         Button(model.l10n.deleteRecord) { model.deleteRecord(record) }
                             .buttonStyle(.plain)
                             .foregroundStyle(Theme.textSecondary)
                     }
-                    if record.direction == .receiving, record.savedPath != nil, !record.localFileDeleted {
+                    if !compact, record.direction == .receiving, record.savedPath != nil, !record.localFileDeleted {
                         Button(model.l10n.deleteLocalFile) { model.requestDeleteLocalFile(record) }
                             .buttonStyle(.plain)
                             .foregroundStyle(Theme.danger)
@@ -131,6 +145,16 @@ struct TransferRow: View {
         }
         .padding(14)
         .osCard()
+    }
+
+    private var showsActions: Bool {
+        if record.direction == .receiving, !record.localFileDeleted, record.status == .completed {
+            return true
+        }
+        if !compact, record.status == .completed || record.status == .failed {
+            return true
+        }
+        return false
     }
 
     private var statusColor: Color {

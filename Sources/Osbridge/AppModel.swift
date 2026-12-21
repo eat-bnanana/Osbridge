@@ -3,6 +3,7 @@ import Foundation
 import Network
 import os
 import SwiftUI
+import UserNotifications
 
 @MainActor
 @Observable
@@ -28,12 +29,18 @@ final class AppModel {
     var showHelp = false
     var sendStep = 1
     var sendPhase: SendPhase = .idle
+    var clipboardSnapshot: ClipboardSnapshot = .empty
+    var chatMessages: [ChatMessage] = []
+    var chatDraft = ""
+    var unreadChatCount = 0
+    var isSendingChat = false
     var autoReceiveFiles = false
     var launchAtLogin = false
     var keepInMenuBar = false
     var appearance: AppAppearance = .system
     var language: AppLanguage = .system
     var incomingRequest: IncomingReceiveRequest?
+    var lastReceivedRecord: TransferRecord?
     var pendingDeleteLocalFile: TransferRecord?
     var showClearHistoryConfirm = false
     var isCheckingForUpdates = false
@@ -51,6 +58,7 @@ final class AppModel {
     private var didCheckUpdatesOnLaunch = false
     private var permissionMonitorTask: Task<Void, Never>?
     private var didObserveAppActivation = false
+    private var lastPasteboardChangeCount = -1
     private var permissionMonitorStartedAt = Date()
     private var receiveContinuation: CheckedContinuation<ReceiveDecision, Never>?
     private var incomingQueue: [IncomingReceiveRequest] = []
@@ -111,6 +119,10 @@ final class AppModel {
         selectedDevice != nil && !pendingFiles.isEmpty && sendPhase == .idle && hasNetwork
     }
 
+    var canSendClipboard: Bool {
+        selectedDevice != nil && clipboardSnapshot.isSendable && sendPhase == .idle && hasNetwork
+    }
+
     var sendButtonTitle: String {
         switch sendPhase {
         case .sending: return l10n.sending
@@ -159,6 +171,7 @@ final class AppModel {
         self.downloadDirectory = resolvedDownload
         self.inbox = HTTPInboxServer(downloadDirectory: resolvedDownload)
         self.transfers = HistoryStore.load()
+        self.chatMessages = ChatStore.load()
         let storedAutoReceive = UserDefaults.standard.bool(forKey: "autoReceiveFiles")
         self.autoReceiveFiles = storedAutoReceive
         self.peerState.withLock { $0.autoReceive = storedAutoReceive }
@@ -179,10 +192,17 @@ final class AppModel {
     func start() {
         AppDelegate.model = self
         NotificationService.requestPermission()
+        UNUserNotificationCenter.current().delegate = NotificationResponseHandler.shared
+        NotificationResponseHandler.shared.onOpenPath = { [weak self] path in
+            Task { @MainActor in
+                self?.revealReceivedPath(path)
+            }
+        }
         startPathMonitor()
         observeWindowClose()
         observeAppActivation()
         startServices()
+        refreshClipboard()
         permissionMonitorStartedAt = Date()
         startLocalNetworkPermissionMonitor()
         NSApp.setActivationPolicy(.regular)
@@ -313,6 +333,11 @@ final class AppModel {
         inbox.onReceiveFailed = { [weak self] message in
             Task { @MainActor in
                 self?.lastError = message
+            }
+        }
+        inbox.onChat = { [weak self] packet in
+            Task { @MainActor in
+                self?.handleIncomingChat(packet)
             }
         }
         inbox.onConfirm = { [weak self] request in
@@ -469,6 +494,120 @@ final class AppModel {
         chooseFiles()
     }
 
+    func openChatRoom() {
+        sidebar = .chat
+        unreadChatCount = 0
+    }
+
+    func sendChatMessage() {
+        let text = chatDraft.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !text.isEmpty else {
+            lastError = OsbridgeError.emptyChat.localizedDescription
+            return
+        }
+        guard text.count <= OsbridgeProtocol.maxChatCharacters else {
+            lastError = OsbridgeError.chatTooLong.localizedDescription
+            return
+        }
+        guard hasNetwork else {
+            lastError = CopyText.noNetwork
+            return
+        }
+        guard !isSendingChat else { return }
+
+        let packet = ChatPacket(
+            type: OsbridgeProtocol.chatType,
+            id: UUID().uuidString,
+            senderId: deviceId,
+            senderName: deviceName,
+            text: text,
+            at: Int64(Date().timeIntervalSince1970 * 1000)
+        )
+        var message = ChatMessage(
+            id: packet.id,
+            senderId: packet.senderId,
+            senderName: packet.senderName,
+            text: packet.text,
+            sentAt: Date(),
+            isLocal: true,
+            status: .sending
+        )
+        chatDraft = ""
+        appendChat(message)
+
+        let peers = onlineDevices
+        if peers.isEmpty {
+            message.status = .sent
+            updateChat(message)
+            lastNotice = l10n.chatNoPeers
+            return
+        }
+
+        isSendingChat = true
+        Task {
+            var delivered = 0
+            var unsupported = 0
+            for peer in peers {
+                do {
+                    try await ChatClient.send(packet, to: peer)
+                    delivered += 1
+                } catch let error as OsbridgeError {
+                    if case .chatUnsupported = error {
+                        unsupported += 1
+                    }
+                } catch {
+                    continue
+                }
+            }
+            isSendingChat = false
+            if delivered > 0 {
+                message.status = .sent
+                updateChat(message)
+                if delivered < peers.count {
+                    lastNotice = l10n.chatPartialFailed
+                }
+            } else {
+                message.status = .failed
+                updateChat(message)
+                lastError = unsupported == peers.count ? l10n.chatUnsupported : l10n.chatSendFailed
+            }
+        }
+    }
+
+    func refreshClipboard() {
+        lastPasteboardChangeCount = NSPasteboard.general.changeCount
+        clipboardSnapshot = ClipboardService.snapshot()
+    }
+
+    func refreshClipboardIfNeeded() {
+        let changeCount = NSPasteboard.general.changeCount
+        guard changeCount != lastPasteboardChangeCount else { return }
+        refreshClipboard()
+    }
+
+    func sendClipboard() {
+        sidebar = .send
+        refreshClipboard()
+        guard hasNetwork else {
+            lastError = CopyText.noNetwork
+            return
+        }
+        guard let device = selectedDevice else {
+            if selectedDeviceRecord?.isOnline == false {
+                lastError = CopyText.deviceOffline
+            } else {
+                lastError = OsbridgeError.noDevice.localizedDescription
+            }
+            return
+        }
+        do {
+            let files = try ClipboardService.materialize()
+            send(files: files, to: device, clearPending: false)
+        } catch {
+            lastError = (error as? LocalizedError)?.errorDescription ?? OsbridgeError.unsupportedClipboard.localizedDescription
+        }
+    }
+
     func chooseFiles() {
         let panel = NSOpenPanel()
         panel.canChooseFiles = true
@@ -545,11 +684,38 @@ final class AppModel {
     }
 
     func openSavedFolder(for record: TransferRecord) {
-        if let path = record.savedPath {
-            NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: path)])
+        revealReceivedPath(record.savedPath)
+    }
+
+    func openReceivedFile(_ record: TransferRecord) {
+        guard let path = record.savedPath, FileManager.default.fileExists(atPath: path) else {
+            revealReceivedPath(record.savedPath)
+            return
+        }
+        NSWorkspace.shared.open(URL(fileURLWithPath: path))
+    }
+
+    func revealReceivedPath(_ path: String?) {
+        guard let path, !path.isEmpty else {
+            revealDownloads()
+            return
+        }
+        let url = URL(fileURLWithPath: path)
+        if FileManager.default.fileExists(atPath: path) {
+            NSWorkspace.shared.activateFileViewerSelecting([url])
+            return
+        }
+        let folder = url.deletingLastPathComponent()
+        if FileManager.default.fileExists(atPath: folder.path) {
+            NSWorkspace.shared.open(folder)
         } else {
             revealDownloads()
         }
+        lastError = l10n.deleteLocalFileMissing
+    }
+
+    func dismissReceivedBanner() {
+        lastReceivedRecord = nil
     }
 
     func deleteRecord(_ record: TransferRecord) {
@@ -646,7 +812,7 @@ final class AppModel {
         incomingRequest = next
     }
 
-    private func send(files: [LocalFileItem], to device: PeerDevice) {
+    private func send(files: [LocalFileItem], to device: PeerDevice, clearPending: Bool = true) {
         guard !isSending else { return }
         isSending = true
         sendPhase = .sending
@@ -708,7 +874,9 @@ final class AppModel {
             }
             isSending = false
             if allSucceeded {
-                pendingFiles = []
+                if clearPending {
+                    pendingFiles = []
+                }
                 sendPhase = .completed
                 try? await Task.sleep(nanoseconds: 1_400_000_000)
                 if sendPhase == .completed {
@@ -718,6 +886,37 @@ final class AppModel {
                 sendPhase = .idle
             }
         }
+    }
+
+    private func handleIncomingChat(_ packet: ChatPacket) {
+        guard packet.senderId != deviceId else { return }
+        guard chatMessages.contains(where: { $0.id == packet.id }) == false else { return }
+        appendChat(
+            ChatMessage(
+                id: packet.id,
+                senderId: packet.senderId,
+                senderName: packet.senderName,
+                text: packet.text,
+                sentAt: Date(timeIntervalSince1970: TimeInterval(packet.at) / 1000),
+                isLocal: false,
+                status: .sent
+            )
+        )
+        if sidebar != .chat {
+            unreadChatCount += 1
+            NotificationService.notify(title: packet.senderName, body: packet.text)
+        }
+    }
+
+    private func appendChat(_ message: ChatMessage) {
+        chatMessages.append(message)
+        ChatStore.save(chatMessages)
+    }
+
+    private func updateChat(_ message: ChatMessage) {
+        guard let index = chatMessages.firstIndex(where: { $0.id == message.id }) else { return }
+        chatMessages[index] = message
+        ChatStore.save(chatMessages)
     }
 
     private func handleReceived(_ file: HTTPInboxServer.IncomingFile) {
@@ -738,10 +937,12 @@ final class AppModel {
             sourcePaths: []
         )
         upsert(record)
+        lastReceivedRecord = record
         NotificationService.notify(
             title: L10n.current.receiveCompletedTitle,
             body: L10n.current.receivedFromSender(file: file.fileName, sender: file.senderName),
-            userInfo: ["path": file.savedURL.path]
+            userInfo: ["path": file.savedURL.path],
+            categoryIdentifier: NotificationService.receiveCategory
         )
     }
 
@@ -873,6 +1074,7 @@ final class AppModel {
             queue: .main
         ) { [weak self] _ in
             Task { @MainActor in
+                self?.refreshClipboardIfNeeded()
                 await self?.refreshLocalNetworkPermission()
             }
         }
@@ -962,6 +1164,31 @@ final class ProgressMeter: @unchecked Sendable {
             return true
         }
         return false
+    }
+}
+
+final class NotificationResponseHandler: NSObject, UNUserNotificationCenterDelegate {
+    static let shared = NotificationResponseHandler()
+    var onOpenPath: ((String) -> Void)?
+
+    func userNotificationCenter(
+        _ center: UNUserNotificationCenter,
+        willPresent notification: UNNotification,
+        withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void
+    ) {
+        completionHandler([.banner, .sound])
+    }
+
+    func userNotificationCenter(
+        _ center: UNUserNotificationCenter,
+        didReceive response: UNNotificationResponse,
+        withCompletionHandler completionHandler: @escaping () -> Void
+    ) {
+        let path = response.notification.request.content.userInfo["path"] as? String
+        if let path, !path.isEmpty {
+            onOpenPath?(path)
+        }
+        completionHandler()
     }
 }
 

@@ -42,3 +42,27 @@ Windows 端 `platform` 使用 `windows`。接收端应兼容字段大小写差�
 ```
 
 多文件按队列逐个 POST。文件名只保留最后一段，例如 `Docs/a.txt` 会保存为 `a.txt`。只接受局域网和本机回环连接。接收端默认需要确认，开启自动接收后会直接保存来自已发现设备的文件。
+
+发送剪切板不新增接口。文本、图片和 PDF 会先落成普通文件，再按上面的收件接口发送；Finder 中复制的文件则直接按原文件发送。
+
+## 聊天
+
+- TCP 端口：`48921`
+- `POST /api/chat`
+- `Content-Type: application/json`
+- 成功状态码：`200`
+- 文本最长 4000 字
+- 只接受局域网和本机回环连接
+
+```json
+{
+  "type": "osbridge:chat",
+  "id": "message-id",
+  "senderId": "stable-device-id",
+  "senderName": "MacBook Pro",
+  "text": "hello",
+  "at": 1710000000000
+}
+```
+
+发送端会把同一条消息 POST 给当前在线的附近设备。接收端按 `id` 去重。

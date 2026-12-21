@@ -10,10 +10,14 @@ struct ContentView: View {
                 .frame(width: 224)
             VStack(spacing: 0) {
                 HeaderBar()
+                if let record = model.lastReceivedRecord {
+                    ReceivedFileBanner(record: record)
+                }
                 Group {
                     switch model.sidebar {
                     case .overview: OverviewView()
                     case .send: SendView()
+                    case .chat: ChatView()
                     case .history: HistoryView()
                     case .settings: SettingsView()
                     }
@@ -78,6 +82,45 @@ struct ContentView: View {
             Button(model.l10n.clear, role: .destructive) { model.clearHistory() }
         } message: {
             Text(model.l10n.clearHistoryMessage)
+        }
+    }
+}
+
+struct ReceivedFileBanner: View {
+    @Environment(AppModel.self) private var model
+    let record: TransferRecord
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Image(systemName: "checkmark.circle.fill")
+                .foregroundStyle(Theme.success)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(model.l10n.receivedFromSender(file: record.fileName, sender: record.peerName))
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(Theme.textPrimary)
+                Text(model.l10n.receivedFileReady)
+                    .font(.system(size: 12))
+                    .foregroundStyle(Theme.textSecondary)
+            }
+            Spacer()
+            Button(model.l10n.showInFinder) {
+                model.openSavedFolder(for: record)
+            }
+            .buttonStyle(PrimaryButtonStyle())
+            Button(model.l10n.openReceivedFile) {
+                model.openReceivedFile(record)
+            }
+            .buttonStyle(SecondaryButtonStyle())
+            Button(model.l10n.dismissReceivedBanner) {
+                model.dismissReceivedBanner()
+            }
+            .buttonStyle(SecondaryButtonStyle())
+        }
+        .padding(.horizontal, 24)
+        .padding(.vertical, 12)
+        .background(.thinMaterial)
+        .overlay(alignment: .bottom) {
+            Rectangle().fill(Theme.glassDivider).frame(height: 1)
         }
     }
 }
@@ -160,7 +203,11 @@ struct SidebarView: View {
             VStack(spacing: 4) {
                 ForEach(SidebarItem.allCases) { item in
                     Button {
-                        model.sidebar = item
+                        if item == .chat {
+                            model.openChatRoom()
+                        } else {
+                            model.sidebar = item
+                        }
                     } label: {
                         HStack(spacing: 10) {
                             Image(systemName: item.symbol)
@@ -169,6 +216,14 @@ struct SidebarView: View {
                             Spacer()
                             if item == .history, !model.activeTransfers.isEmpty {
                                 Text("\(model.activeTransfers.count)")
+                                    .font(.system(size: 11, weight: .semibold))
+                                    .foregroundStyle(Theme.accentDark)
+                                    .padding(.horizontal, 6)
+                                    .padding(.vertical, 2)
+                                    .background(Theme.card, in: Capsule())
+                            }
+                            if item == .chat, model.unreadChatCount > 0 {
+                                Text("\(model.unreadChatCount)")
                                     .font(.system(size: 11, weight: .semibold))
                                     .foregroundStyle(Theme.accentDark)
                                     .padding(.horizontal, 6)
@@ -275,6 +330,7 @@ struct HelpView: View {
             Text(model.l10n.helpStep2)
             Text(model.l10n.helpStep3)
             Text(model.l10n.helpStep4)
+            Text(model.l10n.helpStep5)
             HStack {
                 Spacer()
                 Button(model.l10n.close) { dismiss() }

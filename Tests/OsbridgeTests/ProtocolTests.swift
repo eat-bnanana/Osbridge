@@ -54,4 +54,36 @@ struct ProtocolTests {
         #expect(packet?.port == 48921)
         #expect(packet?.platform == "windows")
     }
+
+    @Test func chatPacketRoundTrip() throws {
+        let packet = ChatPacket(
+            type: "osbridge:chat",
+            id: "msg-1",
+            senderId: "mac-1",
+            senderName: "MacBook Pro",
+            text: "你好，聊天室",
+            at: 1_710_000_000_000
+        )
+        let data = try JSONEncoder().encode(packet)
+        let decoded = ChatPacket.parse(data)
+        #expect(decoded == packet)
+    }
+
+    @Test func parsesWindowsStyleChatPacket() {
+        let json = """
+        {"Type":"chat","Id":"win-msg","SenderId":"win-1","SenderName":"Windows PC","Text":"hello from windows","At":"1710000000000"}
+        """
+        let packet = ChatPacket.parse(Data(json.utf8))
+        #expect(packet?.id == "win-msg")
+        #expect(packet?.senderId == "win-1")
+        #expect(packet?.text == "hello from windows")
+        #expect(packet?.type == "osbridge:chat")
+    }
+
+    @Test func rejectsEmptyChatPacket() {
+        let json = """
+        {"type":"osbridge:chat","id":"msg-2","senderId":"mac-1","senderName":"Mac","text":"   ","at":1}
+        """
+        #expect(ChatPacket.parse(Data(json.utf8)) == nil)
+    }
 }

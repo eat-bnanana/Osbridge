@@ -2,6 +2,36 @@
 
 本文件记录 Osbridge 的版本变化。版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [1.5.1] - 2026-12-21
+
+在 1.5.0 的基础上补上接收文件后的打开入口。
+
+### 新增
+
+- 接收完成后可直接打开文件所在文件夹
+- 点击接收通知也会定位到该文件
+- 概览和传输记录中的接收文件可以点开目录
+
+## [1.5.0] - 2026-12-21
+
+在 1.4.0 的基础上加入局域网聊天室。
+
+### 新增
+
+- 可以进入聊天室，查看附近设备并发送文字消息
+- 聊天消息通过 TCP `48921` 的 `POST /api/chat` 送达
+- 聊天记录保存在本机，未查看时会提示未读消息
+
+## [1.4.0] - 2026-12-21
+
+在 1.3.0 的基础上加入发送剪切板。
+
+### 新增
+
+- 读取当前剪切板，可发送给指定设备
+- 支持文本、图片、PDF，以及在 Finder 中复制的文件
+- 发送页可预览剪切板内容；菜单和 `⌥⌘V` 也可发送
+
 ## [1.3.0] - 2026-12-21
 
 在 1.2.0 的基础上补上删除本地文件后的结果提示和记录标识。
@@ -59,6 +89,9 @@
 - 暂不支持暂停、继续和断点续传
 - 应用使用本地签名，首次打开时 macOS 可能提示无法验证开发者
 
+[1.5.1]: https://github.com/eat-bnanana/Osbridge/releases/tag/v1.5.1
+[1.5.0]: https://github.com/eat-bnanana/Osbridge/releases/tag/v1.5.0
+[1.4.0]: https://github.com/eat-bnanana/Osbridge/releases/tag/v1.4.0
 [1.3.0]: https://github.com/eat-bnanana/Osbridge/releases/tag/v1.3.0
 [1.2.0]: https://github.com/eat-bnanana/Osbridge/releases/tag/v1.2.0
 [1.1.0]: https://github.com/eat-bnanana/Osbridge/releases/tag/v1.1.0

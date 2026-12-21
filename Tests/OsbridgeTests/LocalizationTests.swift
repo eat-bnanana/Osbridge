@@ -16,6 +16,14 @@ struct LocalizationTests {
         #expect(l10n.localFileDeleted == "Local file deleted")
         #expect(l10n.deleteLocalFileSucceeded == "The local file was deleted.")
         #expect(l10n.deleteLocalFileFailed == "Unable to delete the local file. Check permissions and try again.")
+        #expect(l10n.sendClipboard == "Send clipboard")
+        #expect(l10n.clipboardSection == "Clipboard")
+        #expect(l10n.emptyClipboard == "The clipboard is empty. Copy text, an image, or files first.")
+        #expect(l10n.chatRoom == "Chat")
+        #expect(l10n.enterChatRoom == "Enter chat")
+        #expect(l10n.sendChat == "Send")
+        #expect(l10n.showInFinder == "Show in Finder")
+        #expect(l10n.receivedFileReady == "The file was saved. You can open its folder now.")
     }
 
     @Test func chineseCopyIsAvailable() {
@@ -30,6 +38,14 @@ struct LocalizationTests {
         #expect(l10n.localFileDeleted == "本地文件已删除")
         #expect(l10n.deleteLocalFileSucceeded == "本地文件已删除。")
         #expect(l10n.deleteLocalFileMissing == "本地文件已不存在。")
+        #expect(l10n.sendClipboard == "发送剪切板")
+        #expect(l10n.clipboardEmpty == "剪切板为空")
+        #expect(l10n.emptyClipboard == "剪切板是空的，请先复制文本、图片或文件。")
+        #expect(l10n.chatRoom == "聊天室")
+        #expect(l10n.enterChatRoom == "进入聊天室")
+        #expect(l10n.chatPlaceholder == "输入消息，按回车发送")
+        #expect(l10n.showInFinder == "打开所在文件夹")
+        #expect(l10n.receivedFileReady == "文件已保存，可以直接打开所在文件夹。")
     }
 
     @Test func languagePreferenceResolvesExplicitChoices() {

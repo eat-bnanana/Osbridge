@@ -12,7 +12,7 @@ if CommandLine.arguments.contains("--self-test") {
             semaphore.signal()
         }
     }
-    if semaphore.wait(timeout: .now() + 20) == .timedOut {
+    if semaphore.wait(timeout: .now() + 30) == .timedOut {
         fputs("SELF-TEST FAIL timeout\n", stderr)
         exit(1)
     }

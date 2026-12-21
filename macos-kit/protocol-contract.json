@@ -33,5 +33,22 @@
     "encoding": "uri-component",
     "pathTraversal": "reject",
     "storage": "stream-to-temp-then-rename"
+  },
+  "chat": {
+    "transport": "http-over-tcp",
+    "port": 48921,
+    "path": "/api/chat",
+    "method": "POST",
+    "contentType": "application/json",
+    "successStatus": 200,
+    "maxCharacters": 4000,
+    "packet": {
+      "type": "osbridge:chat",
+      "id": "message-id",
+      "senderId": "stable-device-id",
+      "senderName": "MacBook Pro",
+      "text": "hello",
+      "at": 1710000000000
+    }
   }
 }

@@ -13,6 +13,7 @@ final class HTTPInboxServer: @unchecked Sendable {
     var onReady: ((UInt16) -> Void)?
     var onFailed: ((String) -> Void)?
     var onReceived: ((IncomingFile) -> Void)?
+    var onChat: ((ChatPacket) -> Void)?
     var onReceiveFailed: ((String) -> Void)?
     var onConfirm: ((IncomingReceiveRequest) async -> ReceiveDecision)?
     var shouldAutoReceive: ((String) -> Bool)?
@@ -109,7 +110,16 @@ final class HTTPInboxServer: @unchecked Sendable {
             return
         }
         let parts = requestLine.split(separator: " ")
-        guard parts.count >= 2, parts[0] == "POST", parts[1].hasPrefix(OsbridgeProtocol.receivePath) else {
+        guard parts.count >= 2, parts[0] == "POST" else {
+            respond(connection, status: 404, body: #"{"ok":false}"#)
+            return
+        }
+        let path = String(parts[1])
+        if path.hasPrefix(OsbridgeProtocol.chatPath) {
+            handleChat(connection: connection, headerText: headerText, leftover: leftover)
+            return
+        }
+        guard path.hasPrefix(OsbridgeProtocol.receivePath) else {
             respond(connection, status: 404, body: #"{"ok":false}"#)
             return
         }
@@ -332,8 +342,78 @@ final class HTTPInboxServer: @unchecked Sendable {
         }
     }
 
+    private func handleChat(connection: NWConnection, headerText: String, leftover: Data) {
+        let lines = headerText.split(separator: "\r\n", omittingEmptySubsequences: false).map(String.init)
+        var headers: [String: String] = [:]
+        for line in lines.dropFirst() {
+            guard let idx = line.firstIndex(of: ":") else { continue }
+            let key = line[..<idx].trimmingCharacters(in: .whitespaces).lowercased()
+            let value = line[line.index(after: idx)...].trimmingCharacters(in: .whitespaces)
+            headers[key] = value
+        }
+        guard
+            let lengthText = headers["content-length"],
+            let contentLength = Int(lengthText),
+            contentLength >= 0
+        else {
+            respond(connection, status: 400, body: #"{"ok":false,"error":"missing headers"}"#)
+            return
+        }
+        if contentLength > OsbridgeProtocol.maxChatBodyBytes {
+            respond(connection, status: 413, body: #"{"ok":false,"error":"too large"}"#)
+            return
+        }
+        readChatBody(connection: connection, buffer: leftover, remaining: contentLength - leftover.count, expected: contentLength)
+    }
+
+    private func readChatBody(connection: NWConnection, buffer: Data, remaining: Int, expected: Int) {
+        if remaining <= 0 {
+            finishChat(connection: connection, body: buffer.prefix(expected))
+            return
+        }
+        connection.receive(minimumIncompleteLength: 1, maximumLength: remaining) { [weak self] data, _, isComplete, error in
+            guard let self else { return }
+            if error != nil {
+                connection.cancel()
+                return
+            }
+            var next = buffer
+            if let data, !data.isEmpty {
+                next.append(data)
+            }
+            let received = next.count
+            if received >= expected {
+                self.finishChat(connection: connection, body: next.prefix(expected))
+                return
+            }
+            if isComplete {
+                self.respond(connection, status: 400, body: #"{"ok":false,"error":"incomplete"}"#)
+                return
+            }
+            self.readChatBody(connection: connection, buffer: next, remaining: expected - received, expected: expected)
+        }
+    }
+
+    private func finishChat(connection: NWConnection, body: Data) {
+        guard let packet = ChatPacket.parse(Data(body)) else {
+            respond(connection, status: 400, body: #"{"ok":false,"error":"invalid chat"}"#)
+            return
+        }
+        onChat?(packet)
+        let payload = ChatSuccess(ok: true, id: packet.id)
+        let response = (try? JSONEncoder().encode(payload)).flatMap { String(data: $0, encoding: .utf8) } ?? #"{"ok":true}"#
+        respond(connection, status: 200, body: response)
+    }
+
     private func respond(_ connection: NWConnection, status: Int, body: String) {
-        let reason = status == 201 ? "Created" : (status == 404 ? "Not Found" : "Bad Request")
+        let reason: String
+        switch status {
+        case 200: reason = "OK"
+        case 201: reason = "Created"
+        case 404: reason = "Not Found"
+        case 413: reason = "Payload Too Large"
+        default: reason = "Bad Request"
+        }
         let payload = Data(body.utf8)
         var header = "HTTP/1.1 \(status) \(reason)\r\n"
         header += "Content-Type: application/json\r\n"

@@ -1,3 +1,4 @@
+import AppKit
 import SwiftUI
 import UniformTypeIdentifiers
 
@@ -14,12 +15,19 @@ struct SendView: View {
                     filePicker
                         .frame(maxWidth: .infinity, alignment: .topLeading)
                 }
+                clipboardCard
                 sendBar
             }
             .padding(28)
         }
         .background(Color.clear)
         .foregroundStyle(Theme.textPrimary)
+        .onAppear {
+            model.refreshClipboard()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            model.refreshClipboardIfNeeded()
+        }
     }
 
     private var stepHeader: some View {
@@ -208,6 +216,88 @@ struct SendView: View {
                     .font(.system(size: 12))
                     .foregroundStyle(Theme.textSecondary)
             }
+        }
+    }
+
+    private var clipboardCard: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            HStack(alignment: .top) {
+                HStack(spacing: 10) {
+                    Image(systemName: clipboardSymbol)
+                        .font(.system(size: 16, weight: .semibold))
+                        .foregroundStyle(Theme.accent)
+                        .frame(width: 32, height: 32)
+                        .background(Theme.accentSoft, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(model.l10n.clipboardSection)
+                            .font(.system(size: 15, weight: .semibold))
+                            .foregroundStyle(Theme.textPrimary)
+                        Text(model.l10n.clipboardHint)
+                            .font(.system(size: 12))
+                            .foregroundStyle(Theme.textSecondary)
+                    }
+                }
+                Spacer()
+                Button(model.l10n.refreshClipboard) {
+                    model.refreshClipboard()
+                }
+                .buttonStyle(SecondaryButtonStyle())
+            }
+
+            HStack(alignment: .top, spacing: 12) {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(model.l10n.clipboardKindTitle(model.clipboardSnapshot.kind))
+                        .font(.system(size: 14, weight: .semibold))
+                        .foregroundStyle(Theme.textPrimary)
+                    Text(clipboardDetail)
+                        .font(.system(size: 13))
+                        .foregroundStyle(Theme.textSecondary)
+                        .lineLimit(3)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer(minLength: 12)
+                Button(model.l10n.sendClipboard) {
+                    model.sendClipboard()
+                }
+                .buttonStyle(PrimaryButtonStyle())
+                .disabled(!model.canSendClipboard)
+            }
+            .padding(14)
+            .background(Theme.card, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .overlay(
+                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    .stroke(Theme.line.opacity(0.7), lineWidth: 1)
+            )
+        }
+        .padding(16)
+        .osCard()
+    }
+
+    private var clipboardSymbol: String {
+        switch model.clipboardSnapshot.kind {
+        case .text: return "doc.plaintext"
+        case .image: return "photo"
+        case .pdf: return "doc.richtext"
+        case .files: return "doc.on.doc"
+        case .empty, .unsupported: return "clipboard"
+        }
+    }
+
+    private var clipboardDetail: String {
+        let snapshot = model.clipboardSnapshot
+        switch snapshot.kind {
+        case .empty:
+            return model.l10n.clipboardEmptyHint
+        case .unsupported:
+            return model.l10n.clipboardUnsupportedHint
+        case .files:
+            return model.l10n.clipboardFilesSummary(count: snapshot.itemCount, size: FileOps.formatBytes(snapshot.byteCount))
+                + (snapshot.preview.isEmpty ? "" : " · \(snapshot.preview)")
+        case .text, .image, .pdf:
+            if snapshot.preview.isEmpty {
+                return FileOps.formatBytes(snapshot.byteCount)
+            }
+            return "\(snapshot.preview) · \(FileOps.formatBytes(snapshot.byteCount))"
         }
     }
 

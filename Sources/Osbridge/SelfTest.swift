@@ -21,6 +21,10 @@ enum SelfTest {
 
             let inbox = HTTPInboxServer(downloadDirectory: recvDir)
             inbox.autoReceive = true
+            let chatBox = ChatBox()
+            inbox.onChat = { packet in
+                chatBox.packet = packet
+            }
             let port: UInt16 = try await withCheckedThrowingContinuation { continuation in
                 inbox.onReady = { continuation.resume(returning: $0) }
                 inbox.onFailed = { continuation.resume(throwing: OsbridgeError.network($0)) }
@@ -51,9 +55,20 @@ enum SelfTest {
 
             let receivedFile = try String(contentsOf: FileOps.destinationURL(in: recvDir, relativePath: "hello.txt"), encoding: .utf8)
             let receivedNested = try String(contentsOf: FileOps.destinationURL(in: recvDir, relativePath: "note.txt"), encoding: .utf8)
+
+            let chatText = "chat-\(UUID().uuidString)"
+            let chatPacket = ChatPacket(
+                type: OsbridgeProtocol.chatType,
+                id: UUID().uuidString,
+                senderId: "self-test",
+                senderName: "SelfTest",
+                text: chatText,
+                at: Int64(Date().timeIntervalSince1970 * 1000)
+            )
+            try await ChatClient.send(chatPacket, to: device)
             inbox.stop()
 
-            if receivedFile == payload && receivedNested == "nested" {
+            if receivedFile == payload && receivedNested == "nested" && chatBox.packet?.text == chatText {
                 fputs("SELF-TEST PASS\n", stdout)
                 return true
             }
@@ -64,4 +79,8 @@ enum SelfTest {
             return false
         }
     }
+}
+
+private final class ChatBox: @unchecked Sendable {
+    var packet: ChatPacket?
 }

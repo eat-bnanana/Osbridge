@@ -28,6 +28,7 @@ enum AppAppearance: String, CaseIterable, Identifiable {
 enum SidebarItem: String, CaseIterable, Identifiable, Hashable {
     case overview
     case send
+    case chat
     case history
     case settings
 
@@ -37,6 +38,7 @@ enum SidebarItem: String, CaseIterable, Identifiable, Hashable {
         switch self {
         case .overview: return L10n.current.overview
         case .send: return L10n.current.sendFiles
+        case .chat: return L10n.current.chatRoom
         case .history: return L10n.current.history
         case .settings: return L10n.current.settings
         }
@@ -46,6 +48,7 @@ enum SidebarItem: String, CaseIterable, Identifiable, Hashable {
         switch self {
         case .overview: return "square.grid.2x2"
         case .send: return "paperplane"
+        case .chat: return "bubble.left.and.bubble.right"
         case .history: return "clock.arrow.circlepath"
         case .settings: return "gearshape"
         }
@@ -232,6 +235,22 @@ enum SendPhase {
     case completed
 }
 
+enum ChatSendStatus: String, Codable, Hashable {
+    case sending
+    case sent
+    case failed
+}
+
+struct ChatMessage: Identifiable, Hashable, Codable {
+    var id: String
+    var senderId: String
+    var senderName: String
+    var text: String
+    var sentAt: Date
+    var isLocal: Bool
+    var status: ChatSendStatus
+}
+
 enum NetworkStatus {
     case connected
     case scanning
@@ -257,6 +276,11 @@ enum OsbridgeError: LocalizedError {
     case http(Int, String)
     case noDevice
     case noFiles
+    case emptyClipboard
+    case unsupportedClipboard
+    case emptyChat
+    case chatTooLong
+    case chatUnsupported
 
     var errorDescription: String? {
         switch self {
@@ -272,6 +296,16 @@ enum OsbridgeError: LocalizedError {
             return L10n.current.noDevice
         case .noFiles:
             return L10n.current.noFiles
+        case .emptyClipboard:
+            return L10n.current.emptyClipboard
+        case .unsupportedClipboard:
+            return L10n.current.unsupportedClipboard
+        case .emptyChat:
+            return L10n.current.emptyChat
+        case .chatTooLong:
+            return L10n.current.chatTooLong
+        case .chatUnsupported:
+            return L10n.current.chatUnsupported
         }
     }
 }

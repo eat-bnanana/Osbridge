@@ -9,9 +9,13 @@ enum OsbridgeProtocol {
     static let offlineAfter: TimeInterval = 12
     static let removeOfflineAfter: TimeInterval = 24
     static let receivePath = "/api/inbox"
+    static let chatPath = "/api/chat"
     static let helloType = "osbridge:hello"
+    static let chatType = "osbridge:chat"
+    static let maxChatCharacters = 4000
+    static let maxChatBodyBytes = 16 * 1024
     static let platform = "darwin"
-    static let appVersion = "1.3.0"
+    static let appVersion = "1.5.1"
 }
 
 struct HelloPacket: Codable, Equatable {
@@ -113,6 +117,96 @@ struct InboxSuccess: Codable {
     var ok: Bool
     var name: String
     var size: Int64
+}
+
+struct ChatPacket: Codable, Equatable {
+    var type: String
+    var id: String
+    var senderId: String
+    var senderName: String
+    var text: String
+    var at: Int64
+
+    static func parse(_ data: Data) -> ChatPacket? {
+        if let packet = try? JSONDecoder().decode(ChatPacket.self, from: data) {
+            return packet.normalized()
+        }
+        guard
+            let object = try? JSONSerialization.jsonObject(with: data),
+            let dict = object as? [String: Any]
+        else {
+            return nil
+        }
+        let type = stringValue(dict, keys: ["type", "Type"]) ?? OsbridgeProtocol.chatType
+        let id = stringValue(dict, keys: ["id", "Id", "messageId", "MessageId"]) ?? ""
+        let senderId = stringValue(dict, keys: ["senderId", "SenderId", "sender_id"]) ?? ""
+        let senderName = stringValue(dict, keys: ["senderName", "SenderName", "sender", "Sender"]) ?? ""
+        let text = stringValue(dict, keys: ["text", "Text", "message", "Message"]) ?? ""
+        let at = int64Value(dict, keys: ["at", "At", "timestamp", "Timestamp"]) ?? Int64(Date().timeIntervalSince1970 * 1000)
+        return ChatPacket(
+            type: type,
+            id: id,
+            senderId: senderId,
+            senderName: senderName,
+            text: text,
+            at: at
+        ).normalized()
+    }
+
+    func normalized() -> ChatPacket? {
+        let trimmedType = type.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !trimmedType.isEmpty, trimmedType != OsbridgeProtocol.chatType, trimmedType != "chat" {
+            return nil
+        }
+        let trimmedText = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        let trimmedId = id.trimmingCharacters(in: .whitespacesAndNewlines)
+        let trimmedSenderId = senderId.trimmingCharacters(in: .whitespacesAndNewlines)
+        let trimmedSenderName = senderName.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmedId.isEmpty, !trimmedSenderId.isEmpty, !trimmedSenderName.isEmpty, !trimmedText.isEmpty else { return nil }
+        guard trimmedText.count <= OsbridgeProtocol.maxChatCharacters else { return nil }
+        var copy = self
+        copy.type = OsbridgeProtocol.chatType
+        copy.id = trimmedId
+        copy.senderId = trimmedSenderId
+        copy.senderName = trimmedSenderName
+        copy.text = trimmedText
+        return copy
+    }
+
+    private static func value(_ dict: [String: Any], keys: [String]) -> Any? {
+        for key in keys {
+            if let value = dict[key] { return value }
+        }
+        let lowered = Dictionary(uniqueKeysWithValues: dict.map { ($0.key.lowercased(), $0.value) })
+        for key in keys {
+            if let value = lowered[key.lowercased()] { return value }
+        }
+        return nil
+    }
+
+    private static func stringValue(_ dict: [String: Any], keys: [String]) -> String? {
+        guard let raw = value(dict, keys: keys) else { return nil }
+        if let text = raw as? String {
+            let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+            return trimmed.isEmpty ? nil : trimmed
+        }
+        if let number = raw as? NSNumber {
+            return number.stringValue
+        }
+        return nil
+    }
+
+    private static func int64Value(_ dict: [String: Any], keys: [String]) -> Int64? {
+        guard let raw = value(dict, keys: keys) else { return nil }
+        if let number = raw as? NSNumber { return number.int64Value }
+        if let text = raw as? String { return Int64(text.trimmingCharacters(in: .whitespacesAndNewlines)) }
+        return nil
+    }
+}
+
+struct ChatSuccess: Codable {
+    var ok: Bool
+    var id: String
 }
 
 enum FilenameCodec {

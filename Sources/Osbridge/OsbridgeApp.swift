@@ -28,6 +28,11 @@ struct OsbridgeApp: App {
                 }
                 .keyboardShortcut("o", modifiers: [.command])
 
+                Button(model.l10n.sendClipboardMenu) {
+                    model.sendClipboard()
+                }
+                .keyboardShortcut("v", modifiers: [.command, .option])
+
                 Button(model.l10n.openReceiveFolder) {
                     model.revealDownloads()
                 }
@@ -78,6 +83,11 @@ struct MenuBarMenu: View {
             openWindow(id: "main")
             model.startServices()
             model.chooseFilesAndSend()
+        }
+        Button(model.l10n.sendClipboardMenu) {
+            openWindow(id: "main")
+            model.startServices()
+            model.sendClipboard()
         }
         Button(model.l10n.openReceiveFolder) {
             model.revealDownloads()
