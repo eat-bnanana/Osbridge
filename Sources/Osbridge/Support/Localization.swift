@@ -264,6 +264,10 @@ struct L10n {
     var showInFinder: String { pick("打开所在文件夹", "Show in Finder") }
     var deleteRecord: String { pick("删除记录", "Delete record") }
     var deleteLocalFile: String { pick("删除本地文件", "Delete local file") }
+    var localFileDeleted: String { pick("本地文件已删除", "Local file deleted") }
+    var deleteLocalFileSucceeded: String { pick("本地文件已删除。", "The local file was deleted.") }
+    var deleteLocalFileFailed: String { pick("无法删除本地文件，请检查权限后重试。", "Unable to delete the local file. Check permissions and try again.") }
+    var deleteLocalFileMissing: String { pick("本地文件已不存在。", "The local file is already gone.") }
 
     func transferPeerLine(sending: Bool, peer: String, size: String) -> String {
         let direction = sending ? sentTo : receivedFrom

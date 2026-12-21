@@ -60,7 +60,8 @@ struct TransferRow: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(record.fileName)
                         .font(.system(size: 14, weight: .semibold))
-                        .foregroundStyle(Theme.textPrimary)
+                        .foregroundStyle(record.localFileDeleted ? Theme.textSecondary : Theme.textPrimary)
+                        .strikethrough(record.localFileDeleted)
                     Text(model.l10n.transferPeerLine(sending: record.direction == .sending, peer: record.peerName, size: FileOps.formatBytes(record.totalBytes)))
                         .font(.system(size: 12))
                         .foregroundStyle(Theme.textSecondary)
@@ -69,9 +70,19 @@ struct TransferRow: View {
                         .foregroundStyle(Theme.textSecondary)
                 }
                 Spacer()
-                Text(record.status.title)
-                    .font(.system(size: 12, weight: .semibold))
-                    .foregroundStyle(statusColor)
+                VStack(alignment: .trailing, spacing: 4) {
+                    Text(record.status.title)
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(statusColor)
+                    if record.localFileDeleted {
+                        Text(model.l10n.localFileDeleted)
+                            .font(.system(size: 11, weight: .semibold))
+                            .foregroundStyle(Theme.danger)
+                            .padding(.horizontal, 7)
+                            .padding(.vertical, 3)
+                            .background(Theme.danger.opacity(0.12), in: Capsule())
+                    }
+                }
             }
 
             if record.status == .transferring {
@@ -99,7 +110,7 @@ struct TransferRow: View {
                             .buttonStyle(.plain)
                             .foregroundStyle(Theme.accentDark)
                     }
-                    if record.savedPath != nil || record.direction == .receiving {
+                    if !record.localFileDeleted, record.savedPath != nil || record.direction == .receiving {
                         Button(model.l10n.showInFinder) { model.openSavedFolder(for: record) }
                             .buttonStyle(.plain)
                             .foregroundStyle(Theme.accentDark)
@@ -109,7 +120,7 @@ struct TransferRow: View {
                             .buttonStyle(.plain)
                             .foregroundStyle(Theme.textSecondary)
                     }
-                    if record.direction == .receiving, record.savedPath != nil {
+                    if record.direction == .receiving, record.savedPath != nil, !record.localFileDeleted {
                         Button(model.l10n.deleteLocalFile) { model.requestDeleteLocalFile(record) }
                             .buttonStyle(.plain)
                             .foregroundStyle(Theme.danger)

@@ -54,12 +54,12 @@ struct ContentView: View {
                 .environment(model)
         }
         .alert(model.l10n.notice, isPresented: Binding(
-            get: { model.lastError != nil },
-            set: { if !$0 { model.lastError = nil } }
+            get: { model.presentedNotice != nil },
+            set: { if !$0 { model.clearNotice() } }
         )) {
-            Button(model.l10n.ok, role: .cancel) { model.lastError = nil }
+            Button(model.l10n.ok, role: .cancel) { model.clearNotice() }
         } message: {
-            Text(model.lastError ?? "")
+            Text(model.presentedNotice ?? "")
         }
         .alert(model.l10n.deleteLocalFile, isPresented: Binding(
             get: { model.pendingDeleteLocalFile != nil },

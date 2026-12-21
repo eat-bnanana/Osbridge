@@ -129,10 +129,12 @@ struct TransferRecord: Identifiable, Hashable, Codable {
     var savedPath: String?
     var sourcePaths: [String]
     var bytesPerSecond: Double = 0
+    var localFileDeleted: Bool = false
 
     enum CodingKeys: String, CodingKey {
         case id, peerName, peerId, direction, fileName, fileCount, totalBytes, transferredBytes
         case status, startedAt, finishedAt, errorMessage, savedPath, sourcePaths, bytesPerSecond
+        case localFileDeleted
     }
 
     init(
@@ -150,7 +152,8 @@ struct TransferRecord: Identifiable, Hashable, Codable {
         errorMessage: String?,
         savedPath: String?,
         sourcePaths: [String],
-        bytesPerSecond: Double = 0
+        bytesPerSecond: Double = 0,
+        localFileDeleted: Bool = false
     ) {
         self.id = id
         self.peerName = peerName
@@ -167,6 +170,7 @@ struct TransferRecord: Identifiable, Hashable, Codable {
         self.savedPath = savedPath
         self.sourcePaths = sourcePaths
         self.bytesPerSecond = bytesPerSecond
+        self.localFileDeleted = localFileDeleted
     }
 
     init(from decoder: Decoder) throws {
@@ -186,6 +190,7 @@ struct TransferRecord: Identifiable, Hashable, Codable {
         savedPath = try container.decodeIfPresent(String.self, forKey: .savedPath)
         sourcePaths = try container.decodeIfPresent([String].self, forKey: .sourcePaths) ?? []
         bytesPerSecond = try container.decodeIfPresent(Double.self, forKey: .bytesPerSecond) ?? 0
+        localFileDeleted = try container.decodeIfPresent(Bool.self, forKey: .localFileDeleted) ?? false
     }
 
     var progress: Double {

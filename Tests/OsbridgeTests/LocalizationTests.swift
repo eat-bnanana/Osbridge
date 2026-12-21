@@ -13,6 +13,9 @@ struct LocalizationTests {
         #expect(l10n.nearbyDeviceCount(2) == "2 nearby devices")
         #expect(l10n.requestLocalNetworkPermissionAgain == "Request again")
         #expect(l10n.localNetworkSection == "Local network access")
+        #expect(l10n.localFileDeleted == "Local file deleted")
+        #expect(l10n.deleteLocalFileSucceeded == "The local file was deleted.")
+        #expect(l10n.deleteLocalFileFailed == "Unable to delete the local file. Check permissions and try again.")
     }
 
     @Test func chineseCopyIsAvailable() {
@@ -24,6 +27,9 @@ struct LocalizationTests {
         #expect(l10n.languageEnglish == "English")
         #expect(l10n.requestLocalNetworkPermissionAgain == "重新申请权限")
         #expect(l10n.openLocalNetworkSettings == "打开系统设置")
+        #expect(l10n.localFileDeleted == "本地文件已删除")
+        #expect(l10n.deleteLocalFileSucceeded == "本地文件已删除。")
+        #expect(l10n.deleteLocalFileMissing == "本地文件已不存在。")
     }
 
     @Test func languagePreferenceResolvesExplicitChoices() {

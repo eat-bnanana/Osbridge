@@ -23,6 +23,7 @@ final class AppModel {
     var isRequestingLocalNetworkPermission = false
     var statusMessage = L10n.current.startingServices
     var lastError: String?
+    var lastNotice: String?
     var isDropTargeted = false
     var showHelp = false
     var sendStep = 1
@@ -124,6 +125,15 @@ final class AppModel {
 
     var l10n: L10n {
         L10n(language: resolvedLanguage)
+    }
+
+    var presentedNotice: String? {
+        lastError ?? lastNotice
+    }
+
+    func clearNotice() {
+        lastError = nil
+        lastNotice = nil
     }
 
     var abbreviatedDownloadPath: String {
@@ -553,10 +563,51 @@ final class AppModel {
 
     func confirmDeleteLocalFile() {
         guard let record = pendingDeleteLocalFile else { return }
-        if let path = record.savedPath {
-            try? FileManager.default.removeItem(atPath: path)
-        }
         pendingDeleteLocalFile = nil
+
+        guard let path = record.savedPath, !path.isEmpty else {
+            presentNoticeAfterAlert(error: l10n.deleteLocalFileFailed)
+            return
+        }
+
+        let fileManager = FileManager.default
+        if !fileManager.fileExists(atPath: path) {
+            markLocalFileDeleted(record)
+            presentNoticeAfterAlert(notice: l10n.deleteLocalFileMissing)
+            return
+        }
+
+        do {
+            try fileManager.removeItem(atPath: path)
+            markLocalFileDeleted(record)
+            presentNoticeAfterAlert(notice: l10n.deleteLocalFileSucceeded)
+        } catch {
+            if !fileManager.fileExists(atPath: path) {
+                markLocalFileDeleted(record)
+                presentNoticeAfterAlert(notice: l10n.deleteLocalFileMissing)
+            } else {
+                presentNoticeAfterAlert(error: Self.mapDeleteError(error))
+            }
+        }
+    }
+
+    private func markLocalFileDeleted(_ record: TransferRecord) {
+        guard let index = transfers.firstIndex(where: { $0.id == record.id }) else { return }
+        transfers[index].localFileDeleted = true
+        persistHistory()
+    }
+
+    private func presentNoticeAfterAlert(notice: String? = nil, error: String? = nil) {
+        Task { @MainActor in
+            try? await Task.sleep(nanoseconds: 200_000_000)
+            if let error {
+                lastNotice = nil
+                lastError = error
+            } else if let notice {
+                lastError = nil
+                lastNotice = notice
+            }
+        }
     }
 
     func clearHistory() {
@@ -861,6 +912,19 @@ final class AppModel {
             }
         }
         return CopyText.sendFailed
+    }
+
+    private static func mapDeleteError(_ error: Error) -> String {
+        let nsError = error as NSError
+        if nsError.domain == NSCocoaErrorDomain {
+            if nsError.code == NSFileWriteNoPermissionError || nsError.code == NSFileReadNoPermissionError {
+                return CopyText.noPermission
+            }
+            if nsError.code == NSFileNoSuchFileError || nsError.code == NSFileReadNoSuchFileError {
+                return L10n.current.deleteLocalFileMissing
+            }
+        }
+        return L10n.current.deleteLocalFileFailed
     }
 }
 
