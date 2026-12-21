@@ -1,0 +1,32 @@
+<svg width="1024" height="1024" viewBox="0 0 1024 1024" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="iconGradient" x1="146" y1="100" x2="874" y2="930" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#9C91FA"/>
+      <stop offset=".47" stop-color="#7566E7"/>
+      <stop offset="1" stop-color="#4B3FB6"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0" cy="0" r="1" gradientTransform="translate(720 264) rotate(131.4) scale(517)" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#D7D1FF" stop-opacity=".62"/>
+      <stop offset="1" stop-color="#D7D1FF" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="iconShadow" x="-15%" y="-15%" width="130%" height="140%">
+      <feDropShadow dx="0" dy="30" stdDeviation="28" flood-color="#362C93" flood-opacity=".35"/>
+    </filter>
+    <clipPath id="iconClip"><rect x="48" y="48" width="928" height="928" rx="246"/></clipPath>
+  </defs>
+  <rect x="48" y="48" width="928" height="928" rx="246" fill="url(#iconGradient)" filter="url(#iconShadow)"/>
+  <g clip-path="url(#iconClip)">
+    <circle cx="744" cy="204" r="454" fill="url(#glow)"/>
+    <ellipse cx="512" cy="512" rx="311" ry="153" transform="rotate(-24 512 512)" stroke="white" stroke-opacity=".2" stroke-width="6"/>
+    <ellipse cx="512" cy="512" rx="246" ry="201" transform="rotate(47 512 512)" stroke="white" stroke-opacity=".18" stroke-width="6"/>
+    <circle cx="512" cy="512" r="90" fill="white" fill-opacity=".12" stroke="white" stroke-opacity=".58" stroke-width="5"/>
+    <circle cx="512" cy="512" r="130" stroke="white" stroke-opacity=".08" stroke-width="20"/>
+    <path d="M478 552C462 531 461 501 477 478C497 450 536 445 562 465" stroke="white" stroke-width="18" stroke-linecap="round" stroke-opacity=".92"/>
+    <path d="M562 465L556 500" stroke="white" stroke-width="18" stroke-linecap="round" stroke-opacity=".92"/>
+    <path d="M562 465L528 471" stroke="white" stroke-width="18" stroke-linecap="round" stroke-opacity=".92"/>
+    <rect x="752" y="184" width="88" height="88" rx="24" fill="white" fill-opacity=".16" stroke="white" stroke-opacity=".5" stroke-width="5"/>
+    <path d="M780 228H812M796 212V244" stroke="white" stroke-width="7" stroke-linecap="round"/>
+    <rect x="168" y="732" width="88" height="88" rx="24" fill="white" fill-opacity=".14" stroke="white" stroke-opacity=".4" stroke-width="5"/>
+    <path d="M194 776H230M212 758V794" stroke="white" stroke-width="7" stroke-linecap="round"/>
+  </g>
+</svg>

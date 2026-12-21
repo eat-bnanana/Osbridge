@@ -1,0 +1,37 @@
+{
+  "protocol": "osbridge-lan-v1",
+  "discovery": {
+    "transport": "udp-broadcast",
+    "port": 48922,
+    "intervalSeconds": 3,
+    "offlineAfterSeconds": 12,
+    "packet": {
+      "type": "osbridge:hello",
+      "id": "stable-device-id",
+      "name": "MacBook Pro",
+      "host": "192.168.1.18",
+      "port": 48921,
+      "platform": "darwin",
+      "at": 1710000000000
+    }
+  },
+  "transfer": {
+    "transport": "http-over-tcp",
+    "port": 48921,
+    "receivePath": "/api/inbox",
+    "method": "POST",
+    "contentType": "application/octet-stream",
+    "requiredHeaders": ["Content-Length", "X-File-Name", "X-Sender", "X-Sender-Id"],
+    "successStatus": 201,
+    "successBody": {
+      "ok": true,
+      "name": "project.zip",
+      "size": 1048576
+    }
+  },
+  "filename": {
+    "encoding": "uri-component",
+    "pathTraversal": "reject",
+    "storage": "stream-to-temp-then-rename"
+  }
+}

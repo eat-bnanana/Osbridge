@@ -1,0 +1,14 @@
+<svg width="360" height="220" viewBox="0 0 360 220" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <path d="M81 109H276" stroke="#C8C3F2" stroke-width="2" stroke-dasharray="5 7"/>
+  <circle cx="180" cy="109" r="7" fill="#6B5CE7" fill-opacity=".15" stroke="#6B5CE7" stroke-width="2"/>
+  <rect x="30" y="49" width="88" height="58" rx="10" fill="#F3F1FF" stroke="#BDB6F4" stroke-width="2"/>
+  <rect x="47" y="66" width="54" height="29" rx="5" fill="#FFFFFF"/>
+  <path d="M57 111H91L97 119H51L57 111Z" fill="#D8D4F7"/>
+  <rect x="242" y="49" width="88" height="58" rx="10" fill="#EEF5FF" stroke="#B7CBEF" stroke-width="2"/>
+  <rect x="259" y="66" width="54" height="29" rx="5" fill="#FFFFFF"/>
+  <path d="M269 111H303L309 119H263L269 111Z" fill="#D6E4FA"/>
+  <circle cx="80" cy="158" r="8" fill="#EFEDFF" stroke="#6B5CE7" stroke-width="2"/>
+  <circle cx="280" cy="158" r="8" fill="#EAF2FF" stroke="#5B83D3" stroke-width="2"/>
+  <path d="M80 166V181M73 181H87M280 166V181M273 181H287" stroke="#B8B4D8" stroke-width="2" stroke-linecap="round"/>
+  <path d="M164 153L174 163L194 143" stroke="#6B5CE7" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

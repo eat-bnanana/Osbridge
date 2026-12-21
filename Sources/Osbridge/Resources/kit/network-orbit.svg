@@ -1,0 +1,21 @@
+<svg width="520" height="300" viewBox="0 0 520 300" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <radialGradient id="networkGlow" cx="0" cy="0" r="1" gradientTransform="translate(295 143) rotate(90) scale(156)" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#CFC9FF" stop-opacity=".45"/>
+      <stop offset="1" stop-color="#CFC9FF" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <ellipse cx="260" cy="150" rx="212" ry="101" transform="rotate(-12 260 150)" fill="url(#networkGlow)"/>
+  <ellipse cx="260" cy="150" rx="207" ry="87" transform="rotate(-20 260 150)" stroke="white" stroke-opacity=".28" stroke-width="2"/>
+  <ellipse cx="260" cy="150" rx="162" ry="117" transform="rotate(32 260 150)" stroke="white" stroke-opacity=".2" stroke-width="2"/>
+  <ellipse cx="260" cy="150" rx="112" ry="145" transform="rotate(72 260 150)" stroke="white" stroke-opacity=".16" stroke-width="2"/>
+  <circle cx="260" cy="150" r="36" fill="white" fill-opacity=".16" stroke="white" stroke-opacity=".55" stroke-width="2"/>
+  <path d="M246 163C237 151 239 135 251 126C263 117 280 119 288 131" stroke="white" stroke-width="6" stroke-linecap="round"/>
+  <path d="M288 131L286 145M288 131L274 133" stroke="white" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="415" y="41" width="44" height="44" rx="12" fill="white" fill-opacity=".16" stroke="white" stroke-opacity=".42" stroke-width="2"/>
+  <path d="M430 63H444M437 56V70" stroke="white" stroke-width="3" stroke-linecap="round"/>
+  <rect x="64" y="213" width="44" height="44" rx="12" fill="white" fill-opacity=".14" stroke="white" stroke-opacity=".4" stroke-width="2"/>
+  <path d="M79 235H93M86 228V242" stroke="white" stroke-width="3" stroke-linecap="round"/>
+  <circle cx="141" cy="65" r="5" fill="#A7F0C9"/>
+  <circle cx="387" cy="238" r="5" fill="#C5BEFF"/>
+</svg>

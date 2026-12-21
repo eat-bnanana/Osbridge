@@ -1,0 +1,35 @@
+{
+  "color": {
+    "background": "#F5F5F7",
+    "card": "#FFFFFF",
+    "textPrimary": "#202126",
+    "textSecondary": "#878994",
+    "line": "#E7E7EB",
+    "accent": "#6B5CE7",
+    "accentDark": "#5648CF",
+    "accentSoft": "#EFEDFF",
+    "success": "#2FB574",
+    "warning": "#F2AA3C",
+    "danger": "#E05F69"
+  },
+  "radius": {
+    "small": 8,
+    "medium": 12,
+    "large": 15
+  },
+  "window": {
+    "defaultWidth": 1120,
+    "defaultHeight": 720,
+    "minimumWidth": 900,
+    "minimumHeight": 620,
+    "titlebarHeight": 56,
+    "sidebarWidth": 208
+  },
+  "typography": {
+    "fontFamily": "system-ui",
+    "pageTitle": 28,
+    "sectionTitle": 14,
+    "body": 12,
+    "caption": 10
+  }
+}
