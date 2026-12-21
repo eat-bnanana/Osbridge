@@ -1,0 +1,2 @@
+"NSLocalNetworkUsageDescription" = "Osbridge needs local network access to discover nearby devices and transfer files.";
+"NSDownloadsFolderUsageDescription" = "Osbridge needs access to the Downloads folder to save received files.";

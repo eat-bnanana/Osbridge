@@ -47,7 +47,7 @@ enum FileSender {
         let response = try await readResponse(connection)
         guard response.status == 201 else {
             if response.status == 403 {
-                throw OsbridgeError.http(response.status, "对方拒绝了这次传输。")
+                throw OsbridgeError.http(response.status, L10n.current.transferRejected)
             }
             throw OsbridgeError.http(response.status, CopyText.sendFailed)
         }

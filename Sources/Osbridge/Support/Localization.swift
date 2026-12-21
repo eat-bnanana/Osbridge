@@ -1,0 +1,355 @@
+import Foundation
+import SwiftUI
+
+enum AppLanguage: String, CaseIterable, Identifiable {
+    case system
+    case zhHans = "zh-Hans"
+    case english = "en"
+
+    var id: String { rawValue }
+
+    var resolved: ResolvedLanguage {
+        switch self {
+        case .system:
+            return ResolvedLanguage.systemDefault
+        case .zhHans:
+            return .zhHans
+        case .english:
+            return .english
+        }
+    }
+}
+
+enum ResolvedLanguage: String, Hashable {
+    case zhHans
+    case english
+
+    static var systemDefault: ResolvedLanguage {
+        let preferred = Locale.preferredLanguages.first ?? Locale.current.identifier
+        return preferred.lowercased().hasPrefix("zh") ? .zhHans : .english
+    }
+
+    var locale: Locale {
+        switch self {
+        case .zhHans: return Locale(identifier: "zh-Hans")
+        case .english: return Locale(identifier: "en")
+        }
+    }
+}
+
+enum LanguageStore {
+    private static let lock = NSLock()
+    private static var preference: AppLanguage = .system
+
+    static var currentPreference: AppLanguage {
+        lock.lock()
+        defer { lock.unlock() }
+        return preference
+    }
+
+    static var resolved: ResolvedLanguage {
+        currentPreference.resolved
+    }
+
+    static func setPreference(_ language: AppLanguage) {
+        lock.lock()
+        preference = language
+        lock.unlock()
+    }
+}
+
+struct L10n {
+    let language: ResolvedLanguage
+
+    static var current: L10n {
+        L10n(language: LanguageStore.resolved)
+    }
+
+    var locale: Locale { language.locale }
+
+    func pick(_ zh: String, _ en: String) -> String {
+        language == .zhHans ? zh : en
+    }
+
+    // MARK: - Navigation
+
+    var overview: String { pick("概览", "Overview") }
+    var sendFiles: String { pick("发送文件", "Send") }
+    var history: String { pick("传输记录", "History") }
+    var settings: String { pick("设置", "Settings") }
+
+    // MARK: - Appearance / language
+
+    var followSystem: String { pick("跟随系统", "Follow System") }
+    var light: String { pick("浅色", "Light") }
+    var dark: String { pick("深色", "Dark") }
+    var languageChinese: String { "中文" }
+    var languageEnglish: String { "English" }
+
+    // MARK: - Devices / transfer
+
+    var unknownPlatform: String { pick("未知系统", "Unknown") }
+    var queued: String { pick("等待发送", "Queued") }
+    var transferring: String { pick("传输中", "Transferring") }
+    var completed: String { pick("已完成", "Completed") }
+    var failed: String { pick("失败", "Failed") }
+    var online: String { pick("在线", "Online") }
+    var offline: String { pick("离线", "Offline") }
+    var connected: String { pick("已连接", "Connected") }
+    var notReady: String { pick("未就绪", "Not ready") }
+    var scanning: String { pick("扫描中", "Scanning") }
+    var disconnected: String { pick("未连接", "Disconnected") }
+
+    var networkConnected: String { pick("局域网已连接", "Local network connected") }
+    var networkScanning: String { pick("正在扫描设备", "Scanning for devices") }
+    var networkOffline: String { pick("未连接网络", "Offline") }
+    var networkDiscoveryFailed: String { pick("发现服务未启动", "Discovery unavailable") }
+
+    func remainingSeconds(_ value: Int) -> String {
+        pick("剩余 \(value) 秒", "\(value) sec left")
+    }
+
+    func remainingMinutes(_ value: Int) -> String {
+        pick("剩余 \(value) 分钟", "\(value) min left")
+    }
+
+    func nearbyDeviceCount(_ count: Int) -> String {
+        if language == .zhHans {
+            return "\(count) 台附近设备"
+        }
+        return count == 1 ? "1 nearby device" : "\(count) nearby devices"
+    }
+
+    func deviceAccessibility(name: String, platform: String, online: Bool) -> String {
+        let status = online ? self.online : offline
+        return pick("\(name)，\(platform)，\(status)", "\(name), \(platform), \(status)")
+    }
+
+    // MARK: - Errors / copy
+
+    var invalidFileName: String { pick("文件名不合法，已拒绝保存。", "Invalid file name. The file was not saved.") }
+    var noDevice: String { pick("请先选择一台附近设备。", "Select a nearby device first.") }
+    var noFiles: String { pick("请先添加要发送的文件。", "Add files to send first.") }
+    var noSendableFiles: String { pick("没有可发送的文件", "No files to send") }
+    var noNetwork: String { pick("当前没有可用的网络连接，请连接 Wi-Fi 或以太网。", "No network connection. Connect to Wi-Fi or Ethernet.") }
+    var noDevices: String { pick("暂未发现其他设备，请确认两台电脑连接同一个网络。", "No other devices found. Make sure both computers are on the same network.") }
+    var deviceOffline: String { pick("目标设备已离线，请重新选择设备。", "The destination device is offline. Select a device again.") }
+    var firewall: String { pick("Osbridge 无法通过局域网通信，请在系统设置中允许网络访问。", "Osbridge cannot communicate on the local network. Allow network access in System Settings.") }
+    var fileMissing: String { pick("文件已被移动或删除，请重新选择。", "The file was moved or deleted. Select it again.") }
+    var nameConflict: String { pick("目标文件夹中已有同名文件，请选择覆盖或保留两个文件。", "A file with the same name already exists. Overwrite it or keep both files.") }
+    var sendFailed: String { pick("传输中断，请检查网络后重试。", "Transfer interrupted. Check the network and try again.") }
+    var diskFull: String { pick("目标设备没有足够的存储空间。", "The destination device does not have enough storage.") }
+    var noPermission: String { pick("Osbridge 没有访问该文件夹的权限，请在系统设置中授权。", "Osbridge does not have permission to access this folder. Grant access in System Settings.") }
+    var discoveryFailed: String { pick("发现服务未启动", "Discovery unavailable") }
+    var receiveFailed: String { pick("接收文件失败。", "Failed to receive the file.") }
+    var waitingDevices: String { pick("正在等待附近设备上线", "Waiting for nearby devices") }
+    var transferRejected: String { pick("对方拒绝了这次传输。", "The other device declined this transfer.") }
+    var updateCheckFailed: String { pick("暂时无法检查更新，请稍后重试。", "Unable to check for updates. Try again later.") }
+    var updateAvailableTitle: String { pick("发现新版本", "Update available") }
+    var updateUpToDate: String { pick("当前已是最新版本", "You're up to date") }
+    var updateChecking: String { pick("正在检查更新…", "Checking for updates…") }
+
+    func updateAvailable(_ version: String) -> String {
+        pick("发现新版本 \(version)", "Update available: \(version)")
+    }
+
+    func updatePrompt(latest: String, current: String) -> String {
+        pick(
+            "Osbridge \(latest) 已发布，当前版本是 \(current)。是否前往 GitHub 下载？",
+            "Osbridge \(latest) is available. You are on \(current). Open GitHub to download?"
+        )
+    }
+
+    // MARK: - Status
+
+    var startingServices: String { pick("正在启动局域网服务…", "Starting local network services…") }
+    var listening: String { pick("Osbridge 正在局域网内监听", "Osbridge is listening on the local network") }
+    var servicesStopped: String { pick("已停止局域网服务", "Local network services stopped") }
+
+    // MARK: - Overview
+
+    var heroTitle: String { pick("文件，直接抵达。", "Files, delivered directly.") }
+    func localAddress(ip: String, port: UInt16) -> String {
+        pick("本机地址 \(ip)  ·  端口 \(port)", "Local address \(ip)  ·  Port \(port)")
+    }
+    var nearbyDevices: String { pick("附近设备", "Nearby devices") }
+    var recentTransfers: String { pick("最近传输", "Recent transfers") }
+    var viewAll: String { pick("查看全部", "View all") }
+    var noTransfersYet: String { pick("还没有传输记录", "No transfers yet") }
+    var lookingForDevices: String { pick("正在寻找附近设备", "Looking for nearby devices") }
+    var lookingForDevicesHint: String {
+        pick(
+            "请确认其他电脑已打开 Osbridge，并连接到同一局域网。",
+            "Make sure the other computer has Osbridge open and is on the same local network."
+        )
+    }
+    var scanAgain: String { pick("重新扫描", "Scan again") }
+
+    // MARK: - Send
+
+    var chooseDevice: String { pick("选择设备", "Choose device") }
+    var addFiles: String { pick("添加文件", "Add files") }
+    func sendTo(_ name: String) -> String { pick("发送到 \(name)", "Send to \(name)") }
+    var deviceIsOffline: String { pick("设备已离线", "Device offline") }
+    var destinationDevice: String { pick("接收设备", "Destination") }
+    var destinationHint: String { pick("选择局域网中的目标设备", "Choose a device on the local network") }
+    var lookingForDevicesShort: String { pick("正在寻找设备", "Looking for devices") }
+    var lookingForDevicesSendHint: String {
+        pick(
+            "请在同一局域网内打开 Osbridge。发现设备后会显示在这里。",
+            "Open Osbridge on the same local network. Devices will appear here."
+        )
+    }
+    var autoScanning: String { pick("自动扫描中", "Scanning automatically") }
+    var waitingForNetwork: String { pick("等待网络连接", "Waiting for network") }
+    var addFilesHint: String { pick("拖拽文件或从电脑选择", "Drag files here or choose from this Mac") }
+    var chooseFilesAccessibility: String { pick("从电脑中选择文件", "Choose files from this Mac") }
+    var dropToAdd: String { pick("松开以添加文件", "Drop to add files") }
+    var dragFilesHere: String { pick("拖拽文件到这里", "Drag files here") }
+    var dropHint: String { pick("也可以点击上方的 + 选择多个文件", "Or click + above to choose multiple files") }
+    func pendingFilesSummary(count: Int, size: String) -> String {
+        if language == .zhHans {
+            return "\(count) 个文件，共 \(size)"
+        }
+        return count == 1 ? "1 file, \(size) total" : "\(count) files, \(size) total"
+    }
+    var readyToSend: String { pick("准备发送", "Ready to send") }
+    func willSend(to name: String, count: Int) -> String {
+        if language == .zhHans {
+            return "将发送到 \(name) · \(count) 个文件"
+        }
+        let files = count == 1 ? "1 file" : "\(count) files"
+        return "Sending to \(name) · \(files)"
+    }
+    var chooseDeviceToSend: String { pick("选择设备后即可发送文件", "Choose a device to send files") }
+    var startSending: String { pick("开始发送", "Send") }
+    var sending: String { pick("传输中…", "Sending…") }
+    var sendCompleted: String { pick("传输完成", "Sent") }
+
+    // MARK: - History
+
+    var historyHint: String { pick("发送和接收记录会保存在本机。", "Sent and received files are stored on this Mac.") }
+    var openReceiveFolder: String { pick("打开接收文件夹", "Open received folder") }
+    var clearHistory: String { pick("清空记录", "Clear history") }
+    var sentTo: String { pick("发送到", "To") }
+    var receivedFrom: String { pick("来自", "From") }
+    var sendAgain: String { pick("重新发送", "Send again") }
+    var showInFinder: String { pick("打开所在文件夹", "Show in Finder") }
+    var deleteRecord: String { pick("删除记录", "Delete record") }
+    var deleteLocalFile: String { pick("删除本地文件", "Delete local file") }
+
+    func transferPeerLine(sending: Bool, peer: String, size: String) -> String {
+        let direction = sending ? sentTo : receivedFrom
+        return "\(direction) \(peer) · \(size)"
+    }
+
+    // MARK: - Settings
+
+    var deviceNameSection: String { pick("本机名称", "Device name") }
+    var deviceNameHint: String { pick("其他设备会看到这个名称。", "Other devices will see this name.") }
+    var deviceNamePlaceholder: String { pick("设备名称", "Device name") }
+    var save: String { pick("保存", "Save") }
+    var appearanceSection: String { pick("外观", "Appearance") }
+    var appearanceTitle: String { pick("界面外观", "Appearance") }
+    var appearanceHint: String { pick("选择跟随系统，或固定使用浅色 / 深色模式。", "Follow the system, or keep Light or Dark mode.") }
+    var languageSection: String { pick("语言", "Language") }
+    var languageTitle: String { pick("界面语言", "Interface language") }
+    var languageHint: String { pick("选择跟随系统，或固定使用中文 / English。", "Follow the system, or keep Chinese / English.") }
+    var saveLocationSection: String { pick("文件保存位置", "Save location") }
+    var currentPath: String { pick("当前路径", "Current path") }
+    var chooseFolder: String { pick("选择文件夹…", "Choose folder…") }
+    var openFolder: String { pick("打开文件夹", "Open folder") }
+    var receiveSection: String { pick("接收偏好", "Receiving") }
+    var autoReceive: String { pick("自动接收文件", "Auto-receive files") }
+    var autoReceiveOnHint: String { pick("开启后自动接收来自已发现设备的文件。", "Files from discovered devices are received automatically.") }
+    var autoReceiveOffHint: String { pick("关闭后每次接收都需要确认。", "Each incoming file requires confirmation.") }
+    var startupSection: String { pick("启动与菜单栏", "Startup and menu bar") }
+    var launchAtLogin: String { pick("启动时打开", "Open at login") }
+    var menuBarIcon: String { pick("菜单栏图标", "Menu bar icon") }
+    var menuBarHint: String {
+        pick(
+            "开启菜单栏图标后，关闭主窗口时应用会继续在菜单栏运行。",
+            "When the menu bar icon is on, Osbridge keeps running after the main window is closed."
+        )
+    }
+    var aboutSection: String { pick("关于 Osbridge", "About Osbridge") }
+    var version: String { pick("版本", "Version") }
+    var protocolVersion: String { pick("协议版本", "Protocol") }
+    var checkingUpdates: String { pick("正在检查…", "Checking…") }
+    var checkForUpdates: String { pick("检查更新", "Check for Updates") }
+    var download: String { pick("前往下载", "Download") }
+    var aboutDisclaimer: String {
+        pick(
+            "Osbridge 在局域网内直接传输文件。本软件按现状提供，不附带任何明示或暗示担保。",
+            "Osbridge transfers files directly on the local network. This software is provided as is, without warranty of any kind."
+        )
+    }
+    var choosePanel: String { pick("选择", "Choose") }
+    var addPanel: String { pick("添加", "Add") }
+
+    // MARK: - Alerts / help / menus
+
+    var notice: String { pick("提示", "Notice") }
+    var ok: String { pick("好", "OK") }
+    var cancel: String { pick("取消", "Cancel") }
+    var deleteFile: String { pick("删除文件", "Delete file") }
+    var deleteLocalFileMessage: String {
+        pick("这会删除磁盘上的文件，记录仍可单独删除。", "This deletes the file from disk. The history record can still be deleted separately.")
+    }
+    var clearHistoryTitle: String { pick("清空传输记录", "Clear transfer history") }
+    var clear: String { pick("清空", "Clear") }
+    var clearHistoryMessage: String {
+        pick("只会删除应用中的记录，不会删除本地文件。", "This only removes records from the app. Local files are kept.")
+    }
+    func incomingTitle(_ sender: String) -> String {
+        pick("\(sender) 想发送文件", "\(sender) wants to send a file")
+    }
+    var file: String { pick("文件", "File") }
+    var size: String { pick("大小", "Size") }
+    var count: String { pick("数量", "Count") }
+    var oneFile: String { pick("1 个文件", "1 file") }
+    var saveTo: String { pick("保存位置", "Save to") }
+    var decline: String { pick("拒绝", "Decline") }
+    var keepBoth: String { pick("保留两个文件", "Keep both") }
+    var overwrite: String { pick("覆盖", "Overwrite") }
+    var accept: String { pick("接收", "Accept") }
+    var help: String { pick("使用说明", "Help") }
+    var howToUse: String { pick("如何使用 Osbridge", "How to use Osbridge") }
+    var helpStep1: String { pick("1. 两台电脑连接同一局域网，并打开 Osbridge。", "1. Connect both computers to the same local network and open Osbridge.") }
+    var helpStep2: String { pick("2. 在发送文件页选择对方设备。", "2. On the Send page, choose the other device.") }
+    var helpStep3: String { pick("3. 拖入或选择文件后开始发送。", "3. Drag in or choose files, then start sending.") }
+    var helpStep4: String { pick("4. 对方确认接收后，文件会保存到设定目录。", "4. After the other side accepts, the file is saved to the chosen folder.") }
+    var close: String { pick("关闭", "Close") }
+    var transferMenu: String { pick("传输", "Transfer") }
+    var chooseFilesToSend: String { pick("选择文件发送…", "Choose files to send…") }
+    var checkForUpdatesMenu: String { pick("检查更新…", "Check for Updates…") }
+    var osbridgeHelp: String { pick("Osbridge 使用说明", "Osbridge Help") }
+    var openOsbridge: String { pick("打开 Osbridge", "Open Osbridge") }
+    var sendFilesMenu: String { pick("发送文件…", "Send files…") }
+    var quitOsbridge: String { pick("退出 Osbridge", "Quit Osbridge") }
+    var later: String { pick("稍后", "Later") }
+
+    func wantsToSend(_ fileName: String) -> String {
+        pick("想发送 \(fileName)", "Wants to send \(fileName)")
+    }
+    var sendCompletedTitle: String { pick("发送完成", "Sent") }
+    func sentToDevice(file: String, device: String) -> String {
+        pick("\(file) 已发送到 \(device)", "\(file) was sent to \(device)")
+    }
+    var sendFailedTitle: String { pick("发送失败", "Send failed") }
+    var receiveCompletedTitle: String { pick("接收完成", "Received") }
+    func receivedFromSender(file: String, sender: String) -> String {
+        pick("来自 \(sender) 的 \(file) 已保存", "\(file) from \(sender) was saved")
+    }
+}
+
+private struct AppLanguageKey: EnvironmentKey {
+    static let defaultValue: ResolvedLanguage = LanguageStore.resolved
+}
+
+extension EnvironmentValues {
+    var resolvedLanguage: ResolvedLanguage {
+        get { self[AppLanguageKey.self] }
+        set { self[AppLanguageKey.self] = newValue }
+    }
+}

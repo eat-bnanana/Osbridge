@@ -25,6 +25,9 @@ struct ContentView: View {
         .background { Theme.ambientBackground }
         .foregroundStyle(Theme.textPrimary)
         .tint(Theme.accent)
+        .environment(\.resolvedLanguage, model.resolvedLanguage)
+        .environment(\.locale, model.l10n.locale)
+        .id(model.resolvedLanguage)
         .animation(.easeInOut(duration: 0.2), value: model.sidebar)
         .onDrop(of: [UTType.fileURL], isTargeted: Binding(
             get: { model.isDropTargeted },
@@ -41,38 +44,40 @@ struct ContentView: View {
             set: { model.showHelp = $0 }
         )) {
             HelpView()
+                .environment(model)
         }
         .sheet(item: Binding(
             get: { model.incomingRequest },
             set: { if $0 == nil { model.resolveIncoming(.reject) } }
         )) { request in
             ReceiveConfirmView(request: request)
+                .environment(model)
         }
-        .alert("提示", isPresented: Binding(
+        .alert(model.l10n.notice, isPresented: Binding(
             get: { model.lastError != nil },
             set: { if !$0 { model.lastError = nil } }
         )) {
-            Button("好", role: .cancel) { model.lastError = nil }
+            Button(model.l10n.ok, role: .cancel) { model.lastError = nil }
         } message: {
             Text(model.lastError ?? "")
         }
-        .alert("删除本地文件", isPresented: Binding(
+        .alert(model.l10n.deleteLocalFile, isPresented: Binding(
             get: { model.pendingDeleteLocalFile != nil },
             set: { if !$0 { model.pendingDeleteLocalFile = nil } }
         )) {
-            Button("取消", role: .cancel) { model.pendingDeleteLocalFile = nil }
-            Button("删除文件", role: .destructive) { model.confirmDeleteLocalFile() }
+            Button(model.l10n.cancel, role: .cancel) { model.pendingDeleteLocalFile = nil }
+            Button(model.l10n.deleteFile, role: .destructive) { model.confirmDeleteLocalFile() }
         } message: {
-            Text("这会删除磁盘上的文件，记录仍可单独删除。")
+            Text(model.l10n.deleteLocalFileMessage)
         }
-        .alert("清空传输记录", isPresented: Binding(
+        .alert(model.l10n.clearHistoryTitle, isPresented: Binding(
             get: { model.showClearHistoryConfirm },
             set: { model.showClearHistoryConfirm = $0 }
         )) {
-            Button("取消", role: .cancel) { model.showClearHistoryConfirm = false }
-            Button("清空", role: .destructive) { model.clearHistory() }
+            Button(model.l10n.cancel, role: .cancel) { model.showClearHistoryConfirm = false }
+            Button(model.l10n.clear, role: .destructive) { model.clearHistory() }
         } message: {
-            Text("只会删除应用中的记录，不会删除本地文件。")
+            Text(model.l10n.clearHistoryMessage)
         }
     }
 }
@@ -83,30 +88,30 @@ struct ReceiveConfirmView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text("\(request.senderName) 想发送文件")
+            Text(model.l10n.incomingTitle(request.senderName))
                 .font(.system(size: 18, weight: .semibold))
                 .foregroundStyle(Theme.textPrimary)
-            labeled("文件", request.fileName)
-            labeled("大小", FileOps.formatBytes(request.size))
-            labeled("数量", "1 个文件")
-            labeled("保存位置", (request.saveDirectory.path as NSString).abbreviatingWithTildeInPath)
+            labeled(model.l10n.file, request.fileName)
+            labeled(model.l10n.size, FileOps.formatBytes(request.size))
+            labeled(model.l10n.count, model.l10n.oneFile)
+            labeled(model.l10n.saveTo, (request.saveDirectory.path as NSString).abbreviatingWithTildeInPath)
             if request.hasConflict {
                 Text(CopyText.nameConflict)
                     .font(.system(size: 13))
                     .foregroundStyle(Theme.warning)
             }
             HStack {
-                Button("拒绝") { model.resolveIncoming(.reject) }
+                Button(model.l10n.decline) { model.resolveIncoming(.reject) }
                     .buttonStyle(SecondaryButtonStyle())
                     .keyboardShortcut(.cancelAction)
                 Spacer()
                 if request.hasConflict {
-                    Button("保留两个文件") { model.resolveIncoming(.accept(overwrite: false)) }
+                    Button(model.l10n.keepBoth) { model.resolveIncoming(.accept(overwrite: false)) }
                         .buttonStyle(SecondaryButtonStyle())
-                    Button("覆盖") { model.resolveIncoming(.accept(overwrite: true)) }
+                    Button(model.l10n.overwrite) { model.resolveIncoming(.accept(overwrite: true)) }
                         .buttonStyle(PrimaryButtonStyle())
                 } else {
-                    Button("接收") { model.resolveIncoming(.accept(overwrite: false)) }
+                    Button(model.l10n.accept) { model.resolveIncoming(.accept(overwrite: false)) }
                         .buttonStyle(PrimaryButtonStyle())
                         .keyboardShortcut(.defaultAction)
                 }
@@ -122,7 +127,7 @@ struct ReceiveConfirmView: View {
         HStack(alignment: .top) {
             Text(title)
                 .foregroundStyle(Theme.textSecondary)
-                .frame(width: 72, alignment: .leading)
+                .frame(width: 88, alignment: .leading)
             Text(value)
                 .foregroundStyle(Theme.textPrimary)
             Spacer()
@@ -197,7 +202,7 @@ struct SidebarView: View {
                 Circle()
                     .fill(model.networkStatus == .connected || model.networkStatus == .scanning ? Theme.success : Theme.warning)
                     .frame(width: 8, height: 8)
-                Text(model.networkStatus.rawValue)
+                Text(model.networkStatus.title)
                     .font(.system(size: 12, weight: .medium))
                     .foregroundStyle(Theme.textSecondary)
                 Spacer()
@@ -217,7 +222,7 @@ struct HeaderBar: View {
     var body: some View {
         HStack(alignment: .center) {
             VStack(alignment: .leading, spacing: 4) {
-                Text(model.networkStatus.rawValue)
+                Text(model.networkStatus.title)
                     .font(.system(size: 11, weight: .semibold))
                     .foregroundStyle(Theme.textSecondary)
                 Text(model.sidebar.title)
@@ -230,10 +235,10 @@ struct HeaderBar: View {
                     .scaleEffect(0.55)
                     .frame(width: 36, height: 36)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(model.isListening ? "已连接" : "未就绪")
+                    Text(model.isListening ? model.l10n.connected : model.l10n.notReady)
                         .font(.system(size: 13, weight: .semibold))
                         .foregroundStyle(Theme.textPrimary)
-                    Text("\(model.onlineDevices.count) 台附近设备")
+                    Text(model.l10n.nearbyDeviceCount(model.onlineDevices.count))
                         .font(.system(size: 12))
                         .foregroundStyle(Theme.textSecondary)
                 }
@@ -246,7 +251,7 @@ struct HeaderBar: View {
                     .foregroundStyle(Theme.textSecondary)
             }
             .buttonStyle(.plain)
-            .accessibilityLabel("使用说明")
+            .accessibilityLabel(model.l10n.help)
         }
         .padding(.horizontal, 24)
         .frame(height: 78)
@@ -258,20 +263,21 @@ struct HeaderBar: View {
 }
 
 struct HelpView: View {
+    @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("如何使用 Osbridge")
+            Text(model.l10n.howToUse)
                 .font(.system(size: 18, weight: .semibold))
                 .foregroundStyle(Theme.textPrimary)
-            Text("1. 两台电脑连接同一局域网，并打开 Osbridge。")
-            Text("2. 在发送文件页选择对方设备。")
-            Text("3. 拖入或选择文件后开始发送。")
-            Text("4. 对方确认接收后，文件会保存到设定目录。")
+            Text(model.l10n.helpStep1)
+            Text(model.l10n.helpStep2)
+            Text(model.l10n.helpStep3)
+            Text(model.l10n.helpStep4)
             HStack {
                 Spacer()
-                Button("关闭") { dismiss() }
+                Button(model.l10n.close) { dismiss() }
                     .buttonStyle(SecondaryButtonStyle())
                     .keyboardShortcut(.cancelAction)
             }

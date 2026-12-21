@@ -21,7 +21,7 @@ struct OverviewView: View {
             Circle()
                 .fill(statusColor)
                 .frame(width: 8, height: 8)
-            Text(model.networkStatus.rawValue)
+            Text(model.networkStatus.title)
                 .font(.system(size: 13, weight: .semibold))
                 .foregroundStyle(Theme.textPrimary)
             Spacer()
@@ -50,16 +50,16 @@ struct OverviewView: View {
     private var readyCard: some View {
         HStack {
             VStack(alignment: .leading, spacing: 10) {
-                Text("文件，直接抵达。")
+                Text(model.l10n.heroTitle)
                     .font(.system(size: 22, weight: .semibold))
                     .foregroundStyle(.white)
-                Text(model.isListening ? "Osbridge 正在局域网内监听" : model.statusMessage)
+                Text(model.isListening ? model.l10n.listening : model.statusMessage)
                     .font(.system(size: 13))
                     .foregroundStyle(.white)
-                Text("本机地址 \(LocalNetwork.primaryIPv4())  ·  端口 \(model.listenPort)")
+                Text(model.l10n.localAddress(ip: LocalNetwork.primaryIPv4(), port: model.listenPort))
                     .font(.system(size: 12))
                     .foregroundStyle(.white.opacity(0.92))
-                Button("发送文件") {
+                Button(model.l10n.sendFiles) {
                     model.sidebar = .send
                 }
                 .buttonStyle(.plain)
@@ -90,7 +90,7 @@ struct OverviewView: View {
 
     private var devicesSection: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("附近设备")
+            Text(model.l10n.nearbyDevices)
                 .font(.system(size: 15, weight: .semibold))
                 .foregroundStyle(Theme.textPrimary)
             if model.devices.isEmpty {
@@ -110,17 +110,17 @@ struct OverviewView: View {
     private var recentSection: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
-                Text("最近传输")
+                Text(model.l10n.recentTransfers)
                     .font(.system(size: 15, weight: .semibold))
                     .foregroundStyle(Theme.textPrimary)
                 Spacer()
-                Button("查看全部") { model.sidebar = .history }
+                Button(model.l10n.viewAll) { model.sidebar = .history }
                     .buttonStyle(.plain)
                     .foregroundStyle(Theme.accentDark)
                     .font(.system(size: 13, weight: .medium))
             }
             if model.recentTransfers.isEmpty {
-                Text("还没有传输记录")
+                Text(model.l10n.noTransfersYet)
                     .font(.system(size: 13))
                     .foregroundStyle(Theme.textSecondary)
                     .padding(18)
@@ -155,10 +155,10 @@ private struct NearbyDevicesEmptyState: View {
             }
 
             VStack(alignment: .leading, spacing: 5) {
-                Text("正在寻找附近设备")
+                Text(model.l10n.lookingForDevices)
                     .font(.system(size: 15, weight: .semibold))
                     .foregroundStyle(Theme.textPrimary)
-                Text("请确认其他电脑已打开 Osbridge，并连接到同一局域网。")
+                Text(model.l10n.lookingForDevicesHint)
                     .font(.system(size: 13))
                     .foregroundStyle(Theme.textSecondary)
                     .lineLimit(2)
@@ -171,11 +171,11 @@ private struct NearbyDevicesEmptyState: View {
                     Circle()
                         .fill(model.isDiscovering ? Theme.success : Theme.warning)
                         .frame(width: 7, height: 7)
-                    Text(model.isDiscovering ? "扫描中" : "未连接")
+                    Text(model.isDiscovering ? model.l10n.scanning : model.l10n.disconnected)
                         .font(.system(size: 12, weight: .semibold))
                         .foregroundStyle(Theme.textSecondary)
                 }
-                Button("重新扫描") {
+                Button(model.l10n.scanAgain) {
                     model.stopServices()
                     model.startServices()
                 }
@@ -212,7 +212,7 @@ struct DeviceCard: View {
                     Text("\(device.platform.displayName) · \(device.host)")
                         .font(.system(size: 12))
                         .foregroundStyle(Theme.textSecondary)
-                    Text(device.isOnline ? "在线" : "离线")
+                    Text(device.isOnline ? model.l10n.online : model.l10n.offline)
                         .font(.system(size: 12, weight: .medium))
                         .foregroundStyle(device.isOnline ? Theme.success : Theme.warning)
                 }
@@ -228,6 +228,6 @@ struct DeviceCard: View {
         }
         .buttonStyle(.plain)
         .disabled(!device.isOnline)
-        .accessibilityLabel("\(device.name)，\(device.platform.displayName)，\(device.isOnline ? "在线" : "离线")")
+        .accessibilityLabel(model.l10n.deviceAccessibility(name: device.name, platform: device.platform.displayName, online: device.isOnline))
     }
 }

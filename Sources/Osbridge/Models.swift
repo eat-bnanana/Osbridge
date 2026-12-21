@@ -10,9 +10,9 @@ enum AppAppearance: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .system: return "跟随系统"
-        case .light: return "浅色"
-        case .dark: return "深色"
+        case .system: return L10n.current.followSystem
+        case .light: return L10n.current.light
+        case .dark: return L10n.current.dark
         }
     }
 
@@ -35,10 +35,10 @@ enum SidebarItem: String, CaseIterable, Identifiable, Hashable {
 
     var title: String {
         switch self {
-        case .overview: return "概览"
-        case .send: return "发送文件"
-        case .history: return "传输记录"
-        case .settings: return "设置"
+        case .overview: return L10n.current.overview
+        case .send: return L10n.current.sendFiles
+        case .history: return L10n.current.history
+        case .settings: return L10n.current.settings
         }
     }
 
@@ -61,7 +61,7 @@ enum DevicePlatform: String, Codable, Hashable {
         switch self {
         case .darwin: return "macOS"
         case .windows: return "Windows"
-        case .unknown: return "未知系统"
+        case .unknown: return L10n.current.unknownPlatform
         }
     }
 
@@ -105,10 +105,10 @@ enum TransferStatus: String, Codable {
 
     var title: String {
         switch self {
-        case .queued: return "等待发送"
-        case .transferring: return "传输中"
-        case .completed: return "已完成"
-        case .failed: return "失败"
+        case .queued: return L10n.current.queued
+        case .transferring: return L10n.current.transferring
+        case .completed: return L10n.current.completed
+        case .failed: return L10n.current.failed
         }
     }
 }
@@ -196,8 +196,8 @@ struct TransferRecord: Identifiable, Hashable, Codable {
     var remainingText: String {
         guard status == .transferring, bytesPerSecond > 1 else { return "" }
         let remain = Double(max(0, totalBytes - transferredBytes)) / bytesPerSecond
-        if remain < 60 { return "剩余 \(Int(remain)) 秒" }
-        return "剩余 \(Int(remain / 60)) 分钟"
+        if remain < 60 { return L10n.current.remainingSeconds(Int(remain)) }
+        return L10n.current.remainingMinutes(Int(remain / 60))
     }
 
     var speedText: String {
@@ -227,11 +227,20 @@ enum SendPhase {
     case completed
 }
 
-enum NetworkStatus: String {
-    case connected = "局域网已连接"
-    case scanning = "正在扫描设备"
-    case offline = "未连接网络"
-    case discoveryFailed = "发现服务未启动"
+enum NetworkStatus {
+    case connected
+    case scanning
+    case offline
+    case discoveryFailed
+
+    var title: String {
+        switch self {
+        case .connected: return L10n.current.networkConnected
+        case .scanning: return L10n.current.networkScanning
+        case .offline: return L10n.current.networkOffline
+        case .discoveryFailed: return L10n.current.networkDiscoveryFailed
+        }
+    }
 }
 
 enum OsbridgeError: LocalizedError {
@@ -245,7 +254,7 @@ enum OsbridgeError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .pathInvalid:
-            return "文件名不合法，已拒绝保存。"
+            return L10n.current.invalidFileName
         case .io(let message):
             return message
         case .network(let message):
@@ -253,26 +262,30 @@ enum OsbridgeError: LocalizedError {
         case .http(_, let message):
             return message
         case .noDevice:
-            return "请先选择一台附近设备。"
+            return L10n.current.noDevice
         case .noFiles:
-            return "请先添加要发送的文件。"
+            return L10n.current.noFiles
         }
     }
 }
 
 enum CopyText {
-    static let noNetwork = "当前没有可用的网络连接，请连接 Wi-Fi 或以太网。"
-    static let noDevices = "暂未发现其他设备，请确认两台电脑连接同一个网络。"
-    static let deviceOffline = "目标设备已离线，请重新选择设备。"
-    static let firewall = "Osbridge 无法通过局域网通信，请在系统设置中允许网络访问。"
-    static let fileMissing = "文件已被移动或删除，请重新选择。"
-    static let nameConflict = "目标文件夹中已有同名文件，请选择覆盖或保留两个文件。"
-    static let sendFailed = "传输中断，请检查网络后重试。"
-    static let diskFull = "目标设备没有足够的存储空间。"
-    static let noPermission = "Osbridge 没有访问该文件夹的权限，请在系统设置中授权。"
-    static let discoveryFailed = "发现服务未启动"
-    static let inboxFailed = "Osbridge 无法通过局域网通信，请在系统设置中允许网络访问。"
-    static let connectFailed = "传输中断，请检查网络后重试。"
-    static let receiveFailed = "接收文件失败。"
-    static let waitingDevices = "正在等待附近设备上线"
+    static var noNetwork: String { L10n.current.noNetwork }
+    static var noDevices: String { L10n.current.noDevices }
+    static var deviceOffline: String { L10n.current.deviceOffline }
+    static var firewall: String { L10n.current.firewall }
+    static var fileMissing: String { L10n.current.fileMissing }
+    static var nameConflict: String { L10n.current.nameConflict }
+    static var sendFailed: String { L10n.current.sendFailed }
+    static var diskFull: String { L10n.current.diskFull }
+    static var noPermission: String { L10n.current.noPermission }
+    static var discoveryFailed: String { L10n.current.discoveryFailed }
+    static var inboxFailed: String { L10n.current.firewall }
+    static var connectFailed: String { L10n.current.sendFailed }
+    static var receiveFailed: String { L10n.current.receiveFailed }
+    static var waitingDevices: String { L10n.current.waitingDevices }
+    static var updateCheckFailed: String { L10n.current.updateCheckFailed }
+    static var updateAvailableTitle: String { L10n.current.updateAvailableTitle }
+    static var updateUpToDate: String { L10n.current.updateUpToDate }
+    static var updateChecking: String { L10n.current.updateChecking }
 }

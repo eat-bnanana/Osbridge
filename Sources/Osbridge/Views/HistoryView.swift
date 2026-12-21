@@ -6,15 +6,15 @@ struct HistoryView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack {
-                Text("发送和接收记录会保存在本机。")
+                Text(model.l10n.historyHint)
                     .font(.system(size: 13))
                     .foregroundStyle(Theme.textSecondary)
                 Spacer()
-                Button("打开接收文件夹") {
+                Button(model.l10n.openReceiveFolder) {
                     model.revealDownloads()
                 }
                 .buttonStyle(SecondaryButtonStyle())
-                Button("清空记录") {
+                Button(model.l10n.clearHistory) {
                     model.showClearHistoryConfirm = true
                 }
                 .buttonStyle(SecondaryButtonStyle())
@@ -26,7 +26,7 @@ struct HistoryView: View {
             if model.transfers.isEmpty {
                 VStack(spacing: 12) {
                     FileTransferArt()
-                    Text("还没有传输记录")
+                    Text(model.l10n.noTransfersYet)
                         .font(.system(size: 15, weight: .semibold))
                         .foregroundStyle(Theme.textPrimary)
                 }
@@ -61,10 +61,10 @@ struct TransferRow: View {
                     Text(record.fileName)
                         .font(.system(size: 14, weight: .semibold))
                         .foregroundStyle(Theme.textPrimary)
-                    Text("\(record.direction == .sending ? "发送到" : "来自") \(record.peerName) · \(FileOps.formatBytes(record.totalBytes))")
+                    Text(model.l10n.transferPeerLine(sending: record.direction == .sending, peer: record.peerName, size: FileOps.formatBytes(record.totalBytes)))
                         .font(.system(size: 12))
                         .foregroundStyle(Theme.textSecondary)
-                    Text(record.startedAt.formatted(date: .abbreviated, time: .shortened))
+                    Text(record.startedAt.formatted(Date.FormatStyle(date: .abbreviated, time: .shortened).locale(model.l10n.locale)))
                         .font(.system(size: 12))
                         .foregroundStyle(Theme.textSecondary)
                 }
@@ -95,22 +95,22 @@ struct TransferRow: View {
             if !compact {
                 HStack(spacing: 14) {
                     if record.status == .failed, record.direction == .sending {
-                        Button("重新发送") { model.retry(record) }
+                        Button(model.l10n.sendAgain) { model.retry(record) }
                             .buttonStyle(.plain)
                             .foregroundStyle(Theme.accentDark)
                     }
                     if record.savedPath != nil || record.direction == .receiving {
-                        Button("打开所在文件夹") { model.openSavedFolder(for: record) }
+                        Button(model.l10n.showInFinder) { model.openSavedFolder(for: record) }
                             .buttonStyle(.plain)
                             .foregroundStyle(Theme.accentDark)
                     }
                     if record.status == .completed || record.status == .failed {
-                        Button("删除记录") { model.deleteRecord(record) }
+                        Button(model.l10n.deleteRecord) { model.deleteRecord(record) }
                             .buttonStyle(.plain)
                             .foregroundStyle(Theme.textSecondary)
                     }
                     if record.direction == .receiving, record.savedPath != nil {
-                        Button("删除本地文件") { model.requestDeleteLocalFile(record) }
+                        Button(model.l10n.deleteLocalFile) { model.requestDeleteLocalFile(record) }
                             .buttonStyle(.plain)
                             .foregroundStyle(Theme.danger)
                     }

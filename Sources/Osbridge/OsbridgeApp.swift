@@ -9,6 +9,8 @@ struct OsbridgeApp: App {
         Window("Osbridge", id: "main") {
             ContentView()
                 .environment(model)
+                .environment(\.resolvedLanguage, model.resolvedLanguage)
+                .environment(\.locale, model.l10n.locale)
                 .frame(minWidth: 900, minHeight: 620)
                 .onAppear {
                     if let icon = ResourceImage.nsImage("AppIcon") {
@@ -20,19 +22,24 @@ struct OsbridgeApp: App {
         .defaultSize(width: 1120, height: 720)
         .commands {
             CommandGroup(replacing: .newItem) {}
-            CommandMenu("传输") {
-                Button("选择文件发送…") {
+            CommandMenu(model.l10n.transferMenu) {
+                Button(model.l10n.chooseFilesToSend) {
                     model.chooseFilesAndSend()
                 }
                 .keyboardShortcut("o", modifiers: [.command])
 
-                Button("打开接收文件夹") {
+                Button(model.l10n.openReceiveFolder) {
                     model.revealDownloads()
                 }
                 .keyboardShortcut("d", modifiers: [.command, .shift])
             }
+            CommandGroup(after: .appInfo) {
+                Button(model.l10n.checkForUpdatesMenu) {
+                    model.checkForUpdates()
+                }
+            }
             CommandGroup(replacing: .help) {
-                Button("Osbridge 使用说明") {
+                Button(model.l10n.osbridgeHelp) {
                     model.showHelp = true
                 }
             }
@@ -49,7 +56,10 @@ struct OsbridgeApp: App {
         Settings {
             SettingsView()
                 .environment(model)
-                .frame(width: 560, height: 480)
+                .environment(\.resolvedLanguage, model.resolvedLanguage)
+                .environment(\.locale, model.l10n.locale)
+                .id(model.resolvedLanguage)
+                .frame(width: 560, height: 640)
         }
     }
 }
@@ -59,23 +69,26 @@ struct MenuBarMenu: View {
     @Environment(\.openWindow) private var openWindow
 
     var body: some View {
-        Button("打开 Osbridge") {
+        Button(model.l10n.openOsbridge) {
             openWindow(id: "main")
             model.startServices()
             NSApp.activate(ignoringOtherApps: true)
         }
-        Button("发送文件…") {
+        Button(model.l10n.sendFilesMenu) {
             openWindow(id: "main")
             model.startServices()
             model.chooseFilesAndSend()
         }
-        Button("打开接收文件夹") {
+        Button(model.l10n.openReceiveFolder) {
             model.revealDownloads()
         }
+        Button(model.l10n.checkForUpdatesMenu) {
+            model.checkForUpdates()
+        }
         Divider()
-        Text(model.networkStatus.rawValue)
+        Text(model.networkStatus.title)
         Divider()
-        Button("退出 Osbridge") {
+        Button(model.l10n.quitOsbridge) {
             NSApp.terminate(nil)
         }
     }

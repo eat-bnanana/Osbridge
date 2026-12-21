@@ -24,17 +24,17 @@ struct SendView: View {
 
     private var stepHeader: some View {
         HStack(spacing: 10) {
-            stepChip(1, "选择设备", active: true)
+            stepChip(1, model.l10n.chooseDevice, active: true)
             Image(systemName: "chevron.right")
                 .foregroundStyle(Theme.textSecondary)
-            stepChip(2, "添加文件", active: model.selectedDevice != nil)
+            stepChip(2, model.l10n.addFiles, active: model.selectedDevice != nil)
             Spacer()
             if let device = model.selectedDevice {
-                Text("发送到 \(device.name)")
+                Text(model.l10n.sendTo(device.name))
                     .font(.system(size: 13))
                     .foregroundStyle(Theme.textSecondary)
             } else if model.selectedDeviceRecord?.isOnline == false {
-                Text("设备已离线")
+                Text(model.l10n.deviceIsOffline)
                     .font(.system(size: 13, weight: .medium))
                     .foregroundStyle(Theme.warning)
             }
@@ -60,7 +60,7 @@ struct SendView: View {
 
     private var devicePicker: some View {
         VStack(alignment: .leading, spacing: 12) {
-            panelHeader(step: "01", title: "接收设备", subtitle: "选择局域网中的目标设备")
+            panelHeader(step: "01", title: model.l10n.destinationDevice, subtitle: model.l10n.destinationHint)
             if model.onlineDevices.isEmpty {
                 VStack(alignment: .leading, spacing: 12) {
                     Image(systemName: "network")
@@ -68,15 +68,15 @@ struct SendView: View {
                         .foregroundStyle(Theme.accent)
                         .frame(width: 44, height: 44)
                         .background(Theme.accent.opacity(0.12), in: RoundedRectangle(cornerRadius: 13, style: .continuous))
-                    Text("正在寻找设备")
+                    Text(model.l10n.lookingForDevicesShort)
                         .font(.system(size: 15, weight: .semibold))
-                    Text("请在同一局域网内打开 Osbridge。发现设备后会显示在这里。")
+                    Text(model.l10n.lookingForDevicesSendHint)
                         .font(.system(size: 13))
                         .foregroundStyle(Theme.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)
                     HStack(spacing: 7) {
                         Circle().fill(model.isDiscovering ? Theme.success : Theme.warning).frame(width: 7, height: 7)
-                        Text(model.isDiscovering ? "自动扫描中" : "等待网络连接")
+                        Text(model.isDiscovering ? model.l10n.autoScanning : model.l10n.waitingForNetwork)
                             .font(.system(size: 12, weight: .medium))
                             .foregroundStyle(Theme.textSecondary)
                     }
@@ -105,7 +105,7 @@ struct SendView: View {
     private var filePicker: some View {
         VStack(alignment: .leading, spacing: 14) {
             HStack(alignment: .top) {
-                panelHeader(step: "02", title: "添加文件", subtitle: "拖拽文件或从电脑选择")
+                panelHeader(step: "02", title: model.l10n.addFiles, subtitle: model.l10n.addFilesHint)
                 Spacer()
                 Button {
                     model.chooseFiles()
@@ -113,7 +113,7 @@ struct SendView: View {
                     Image(systemName: "plus")
                 }
                 .buttonStyle(SecondaryButtonStyle())
-                .accessibilityLabel("从电脑中选择文件")
+                .accessibilityLabel(model.l10n.chooseFilesAccessibility)
             }
 
             VStack(spacing: 12) {
@@ -121,10 +121,10 @@ struct SendView: View {
                     .font(.system(size: 28, weight: .medium))
                     .foregroundStyle(Theme.accent)
                     .padding(.bottom, 2)
-                Text(model.isDropTargeted ? "松开以添加文件" : "拖拽文件到这里")
+                Text(model.isDropTargeted ? model.l10n.dropToAdd : model.l10n.dragFilesHere)
                     .font(.system(size: 15, weight: .semibold))
                     .foregroundStyle(Theme.textPrimary)
-                Text("也可以点击上方的 + 选择多个文件")
+                Text(model.l10n.dropHint)
                     .font(.system(size: 13))
                     .foregroundStyle(Theme.textSecondary)
             }
@@ -177,7 +177,7 @@ struct SendView: View {
                                 .stroke(Theme.line, lineWidth: 1)
                         )
                     }
-                    Text("\(model.pendingFiles.count) 个文件，共 \(FileOps.formatBytes(model.pendingTotalBytes))")
+                    Text(model.l10n.pendingFilesSummary(count: model.pendingFiles.count, size: FileOps.formatBytes(model.pendingTotalBytes)))
                         .font(.system(size: 12, weight: .medium))
                         .foregroundStyle(Theme.textSecondary)
                 }
@@ -215,16 +215,16 @@ struct SendView: View {
                 Image(systemName: "checkmark.circle.fill")
                     .foregroundStyle(Theme.success)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("准备发送")
+                    Text(model.l10n.readyToSend)
                         .font(.system(size: 13, weight: .semibold))
-                    Text("将发送到 \(device.name) · \(model.pendingFiles.count) 个文件")
+                    Text(model.l10n.willSend(to: device.name, count: model.pendingFiles.count))
                         .font(.system(size: 12))
                         .foregroundStyle(Theme.textSecondary)
                 }
             } else {
                 Image(systemName: "info.circle")
                     .foregroundStyle(Theme.textSecondary)
-                Text("选择设备后即可发送文件")
+                Text(model.l10n.chooseDeviceToSend)
                     .font(.system(size: 13))
                     .foregroundStyle(Theme.textSecondary)
             }

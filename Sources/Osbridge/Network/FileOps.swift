@@ -37,7 +37,7 @@ enum FileOps {
         }
 
         if items.isEmpty {
-            throw OsbridgeError.io("没有可发送的文件")
+            throw OsbridgeError.io(L10n.current.noSendableFiles)
         }
         return items
     }

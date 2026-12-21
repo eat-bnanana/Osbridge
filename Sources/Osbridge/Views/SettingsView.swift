@@ -7,95 +7,114 @@ struct SettingsView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                settingsCard(title: "本机名称") {
-                    Text("其他设备会看到这个名称。")
+                settingsCard(title: model.l10n.deviceNameSection) {
+                    Text(model.l10n.deviceNameHint)
                         .font(.system(size: 12))
                         .foregroundStyle(Theme.textSecondary)
                     HStack {
                         OsbridgeMarkView(size: 36)
-                        TextField("设备名称", text: $draftName)
+                        TextField(model.l10n.deviceNamePlaceholder, text: $draftName)
                             .textFieldStyle(.roundedBorder)
                             .foregroundStyle(Theme.textPrimary)
-                        Button("保存") { model.updateDeviceName(draftName) }
+                        Button(model.l10n.save) { model.updateDeviceName(draftName) }
                             .buttonStyle(PrimaryButtonStyle())
                     }
                 }
 
-                settingsCard(title: "外观") {
-                    HStack {
+                settingsCard(title: model.l10n.appearanceSection) {
+                    VStack(alignment: .leading, spacing: 10) {
                         VStack(alignment: .leading, spacing: 3) {
-                            Text("界面外观")
+                            Text(model.l10n.appearanceTitle)
                                 .font(.system(size: 13, weight: .medium))
-                            Text("选择跟随系统，或固定使用浅色 / 深色模式。")
+                            Text(model.l10n.appearanceHint)
                                 .font(.system(size: 12))
                                 .foregroundStyle(Theme.textSecondary)
                         }
-                        Spacer()
-                        HStack(spacing: 4) {
-                            ForEach(AppAppearance.allCases) { appearance in
-                                Button {
-                                    model.setAppearance(appearance)
-                                } label: {
-                                    Text(appearance.title)
-                                        .font(.system(size: 12, weight: model.appearance == appearance ? .semibold : .medium))
-                                        .foregroundStyle(model.appearance == appearance ? Theme.accentDark : Theme.textSecondary)
-                                        .padding(.horizontal, 9)
-                                        .padding(.vertical, 6)
-                                        .background(
-                                            model.appearance == appearance ? Theme.accentSoft : Color.clear,
-                                            in: RoundedRectangle(cornerRadius: 7, style: .continuous)
-                                        )
-                                }
-                                .buttonStyle(.plain)
-                            }
+                        segmentedPicker(AppAppearance.allCases, selected: model.appearance, title: { $0.title }) { appearance in
+                            model.setAppearance(appearance)
                         }
-                        .padding(3)
-                        .background(Theme.card, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-                        .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).stroke(Theme.line.opacity(0.55), lineWidth: 1))
                     }
                 }
 
-                settingsCard(title: "文件保存位置") {
-                    labeled("当前路径", model.abbreviatedDownloadPath)
+                settingsCard(title: model.l10n.languageSection) {
+                    VStack(alignment: .leading, spacing: 10) {
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text(model.l10n.languageTitle)
+                                .font(.system(size: 13, weight: .medium))
+                            Text(model.l10n.languageHint)
+                                .font(.system(size: 12))
+                                .foregroundStyle(Theme.textSecondary)
+                        }
+                        segmentedPicker(AppLanguage.allCases, selected: model.language, title: languageTitle) { language in
+                            model.setLanguage(language)
+                        }
+                    }
+                }
+
+                settingsCard(title: model.l10n.saveLocationSection) {
+                    labeled(model.l10n.currentPath, model.abbreviatedDownloadPath)
                     HStack {
-                        Button("选择文件夹…") { model.chooseDownloadDirectory() }
+                        Button(model.l10n.chooseFolder) { model.chooseDownloadDirectory() }
                             .buttonStyle(SecondaryButtonStyle())
-                        Button("打开文件夹") { model.revealDownloads() }
+                        Button(model.l10n.openFolder) { model.revealDownloads() }
                             .buttonStyle(SecondaryButtonStyle())
                     }
                 }
 
-                settingsCard(title: "接收偏好") {
-                    Toggle("自动接收文件", isOn: Binding(
+                settingsCard(title: model.l10n.receiveSection) {
+                    Toggle(model.l10n.autoReceive, isOn: Binding(
                         get: { model.autoReceiveFiles },
                         set: { model.setAutoReceive($0) }
                     ))
                     .toggleStyle(.switch)
-                    Text(model.autoReceiveFiles ? "开启后自动接收来自已发现设备的文件。" : "关闭后每次接收都需要确认。")
+                    Text(model.autoReceiveFiles ? model.l10n.autoReceiveOnHint : model.l10n.autoReceiveOffHint)
                         .font(.system(size: 12))
                         .foregroundStyle(Theme.textSecondary)
                 }
 
-                settingsCard(title: "启动与菜单栏") {
-                    Toggle("启动时打开", isOn: Binding(
+                settingsCard(title: model.l10n.startupSection) {
+                    Toggle(model.l10n.launchAtLogin, isOn: Binding(
                         get: { model.launchAtLogin },
                         set: { model.setLaunchAtLogin($0) }
                     ))
                     .toggleStyle(.switch)
-                    Toggle("菜单栏图标", isOn: Binding(
+                    Toggle(model.l10n.menuBarIcon, isOn: Binding(
                         get: { model.keepInMenuBar },
                         set: { model.setKeepInMenuBar($0) }
                     ))
                     .toggleStyle(.switch)
-                    Text("开启菜单栏图标后，关闭主窗口时应用会继续在菜单栏运行。")
+                    Text(model.l10n.menuBarHint)
                         .font(.system(size: 12))
                         .foregroundStyle(Theme.textSecondary)
                 }
 
-                settingsCard(title: "关于 Osbridge") {
-                    labeled("版本", OsbridgeProtocol.appVersion)
-                    labeled("协议版本", OsbridgeProtocol.name)
-                    Text("Osbridge 在局域网内直接传输文件。本软件按现状提供，不附带任何明示或暗示担保。")
+                settingsCard(title: model.l10n.aboutSection) {
+                    labeled(model.l10n.version, OsbridgeProtocol.appVersion)
+                    labeled(model.l10n.protocolVersion, OsbridgeProtocol.name)
+                    HStack(spacing: 10) {
+                        Button(model.isCheckingForUpdates ? model.l10n.checkingUpdates : model.l10n.checkForUpdates) {
+                            model.checkForUpdates(presentResult: false)
+                        }
+                        .buttonStyle(SecondaryButtonStyle())
+                        .disabled(model.isCheckingForUpdates)
+
+                        if model.isCheckingForUpdates {
+                            ProgressView()
+                                .controlSize(.small)
+                        }
+
+                        if let release = model.availableRelease,
+                           AppVersion.isNewer(release.version, than: OsbridgeProtocol.appVersion) {
+                            Button(model.l10n.download) { model.openLatestRelease() }
+                                .buttonStyle(PrimaryButtonStyle())
+                        }
+                    }
+                    if let status = model.updateStatusMessage {
+                        Text(status)
+                            .font(.system(size: 12))
+                            .foregroundStyle(updateStatusColor)
+                    }
+                    Text(model.l10n.aboutDisclaimer)
                         .font(.system(size: 12))
                         .foregroundStyle(Theme.textSecondary)
                 }
@@ -105,6 +124,54 @@ struct SettingsView: View {
         .background(Color.clear)
         .foregroundStyle(Theme.textPrimary)
         .onAppear { draftName = model.deviceName }
+    }
+
+    private var updateStatusColor: Color {
+        if model.updateStatusMessage == CopyText.updateCheckFailed {
+            return Theme.warning
+        }
+        if let release = model.availableRelease,
+           AppVersion.isNewer(release.version, than: OsbridgeProtocol.appVersion) {
+            return Theme.accentDark
+        }
+        return Theme.textSecondary
+    }
+
+    private func languageTitle(_ language: AppLanguage) -> String {
+        switch language {
+        case .system: return model.l10n.followSystem
+        case .zhHans: return model.l10n.languageChinese
+        case .english: return model.l10n.languageEnglish
+        }
+    }
+
+    private func segmentedPicker<Item: Identifiable & Equatable>(
+        _ items: [Item],
+        selected: Item,
+        title: @escaping (Item) -> String,
+        action: @escaping (Item) -> Void
+    ) -> some View {
+        HStack(spacing: 4) {
+            ForEach(items) { item in
+                Button {
+                    action(item)
+                } label: {
+                    Text(title(item))
+                        .font(.system(size: 12, weight: selected == item ? .semibold : .medium))
+                        .foregroundStyle(selected == item ? Theme.accentDark : Theme.textSecondary)
+                        .padding(.horizontal, 9)
+                        .padding(.vertical, 6)
+                        .background(
+                            selected == item ? Theme.accentSoft : Color.clear,
+                            in: RoundedRectangle(cornerRadius: 7, style: .continuous)
+                        )
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .padding(3)
+        .background(Theme.card, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).stroke(Theme.line.opacity(0.55), lineWidth: 1))
     }
 
     private func settingsCard(title: String, @ViewBuilder content: () -> some View) -> some View {
@@ -123,7 +190,7 @@ struct SettingsView: View {
         HStack(alignment: .top) {
             Text(title)
                 .foregroundStyle(Theme.textSecondary)
-                .frame(width: 72, alignment: .leading)
+                .frame(width: 96, alignment: .leading)
             Text(value)
                 .foregroundStyle(Theme.textPrimary)
             Spacer()

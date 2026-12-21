@@ -19,7 +19,7 @@ final class AppModel {
     var isDiscovering = false
     var discoveryFailed = false
     var hasNetwork = true
-    var statusMessage = "正在启动局域网服务…"
+    var statusMessage = L10n.current.startingServices
     var lastError: String?
     var isDropTargeted = false
     var showHelp = false
@@ -29,9 +29,14 @@ final class AppModel {
     var launchAtLogin = false
     var keepInMenuBar = false
     var appearance: AppAppearance = .system
+    var language: AppLanguage = .system
     var incomingRequest: IncomingReceiveRequest?
     var pendingDeleteLocalFile: TransferRecord?
     var showClearHistoryConfirm = false
+    var isCheckingForUpdates = false
+    var updateStatusMessage: String?
+    var availableRelease: AppRelease?
+    private var updateStatusKind: UpdateStatusKind?
 
     let deviceId: String
 
@@ -40,6 +45,7 @@ final class AppModel {
     private let pathMonitor = NWPathMonitor()
     private var isSending = false
     private var servicesRunning = false
+    private var didCheckUpdatesOnLaunch = false
     private var receiveContinuation: CheckedContinuation<ReceiveDecision, Never>?
     private var incomingQueue: [IncomingReceiveRequest] = []
     private var incomingWaiters: [UUID: CheckedContinuation<ReceiveDecision, Never>] = [:]
@@ -83,10 +89,18 @@ final class AppModel {
 
     var sendButtonTitle: String {
         switch sendPhase {
-        case .sending: return "传输中…"
-        case .completed: return "传输完成"
-        case .idle: return "开始发送"
+        case .sending: return l10n.sending
+        case .completed: return l10n.sendCompleted
+        case .idle: return l10n.startSending
         }
+    }
+
+    var resolvedLanguage: ResolvedLanguage {
+        language.resolved
+    }
+
+    var l10n: L10n {
+        L10n(language: resolvedLanguage)
     }
 
     var abbreviatedDownloadPath: String {
@@ -121,6 +135,11 @@ final class AppModel {
            let storedAppearance = AppAppearance(rawValue: rawAppearance) {
             self.appearance = storedAppearance
         }
+        if let rawLanguage = UserDefaults.standard.string(forKey: "language"),
+           let storedLanguage = AppLanguage(rawValue: rawLanguage) {
+            self.language = storedLanguage
+        }
+        LanguageStore.setPreference(self.language)
         applyAppearance()
     }
 
@@ -132,6 +151,78 @@ final class AppModel {
         startServices()
         NSApp.setActivationPolicy(.regular)
         NSApp.activate(ignoringOtherApps: true)
+        checkForUpdatesOnLaunch()
+    }
+
+    func checkForUpdatesOnLaunch() {
+        guard !didCheckUpdatesOnLaunch else { return }
+        didCheckUpdatesOnLaunch = true
+        Task {
+            try? await Task.sleep(nanoseconds: 1_200_000_000)
+            checkForUpdates(manual: false)
+        }
+    }
+
+    func checkForUpdates(manual: Bool = true, presentResult: Bool = true) {
+        guard !isCheckingForUpdates else { return }
+        isCheckingForUpdates = true
+        if manual {
+            setUpdateStatus(.checking)
+        }
+
+        Task {
+            do {
+                let release = try await UpdateChecker.fetchLatestRelease()
+                availableRelease = release
+                if AppVersion.isNewer(release.version, than: OsbridgeProtocol.appVersion) {
+                    setUpdateStatus(.available(release.version))
+                    presentUpdateAvailable(release)
+                } else if manual {
+                    setUpdateStatus(.upToDate)
+                    if presentResult {
+                        presentUpdateNotice(title: l10n.checkForUpdates, message: CopyText.updateUpToDate)
+                    }
+                } else {
+                    setUpdateStatus(nil)
+                }
+            } catch {
+                if manual {
+                    setUpdateStatus(.failed)
+                    if presentResult {
+                        presentUpdateNotice(title: l10n.checkForUpdates, message: CopyText.updateCheckFailed)
+                    }
+                }
+            }
+            isCheckingForUpdates = false
+        }
+    }
+
+    func openLatestRelease() {
+        let url = availableRelease?.pageURL ?? UpdateChecker.releasesPageURL
+        NSWorkspace.shared.open(url)
+    }
+
+    private func presentUpdateAvailable(_ release: AppRelease) {
+        NSApp.activate(ignoringOtherApps: true)
+        let alert = NSAlert()
+        alert.messageText = CopyText.updateAvailableTitle
+        alert.informativeText = l10n.updatePrompt(latest: release.version, current: OsbridgeProtocol.appVersion)
+        alert.alertStyle = .informational
+        alert.addButton(withTitle: l10n.download)
+        alert.addButton(withTitle: l10n.later)
+        if alert.runModal() == .alertFirstButtonReturn {
+            openLatestRelease()
+        }
+    }
+
+    private func presentUpdateNotice(title: String, message: String) {
+        NSApp.activate(ignoringOtherApps: true)
+        let alert = NSAlert()
+        alert.messageText = title
+        alert.informativeText = message
+        alert.alertStyle = .informational
+        alert.addButton(withTitle: l10n.ok)
+        alert.runModal()
     }
 
     func startServices() {
@@ -168,7 +259,7 @@ final class AppModel {
             Task { @MainActor in
                 self?.listenPort = port
                 self?.isListening = true
-                self?.statusMessage = "Osbridge 正在局域网内监听"
+                self?.statusMessage = L10n.current.listening
             }
         }
         inbox.onFailed = { [weak self] _ in
@@ -209,7 +300,7 @@ final class AppModel {
         inbox.stop()
         isListening = false
         isDiscovering = false
-        statusMessage = "已停止局域网服务"
+        statusMessage = l10n.servicesStopped
         if let continuation = receiveContinuation {
             receiveContinuation = nil
             continuation.resume(returning: .reject)
@@ -265,6 +356,45 @@ final class AppModel {
         applyAppearance()
     }
 
+    func setLanguage(_ language: AppLanguage) {
+        self.language = language
+        LanguageStore.setPreference(language)
+        UserDefaults.standard.set(language.rawValue, forKey: "language")
+        refreshLocalizedMessages()
+    }
+
+    private func refreshLocalizedMessages() {
+        if !hasNetwork {
+            statusMessage = CopyText.noNetwork
+        } else if discoveryFailed {
+            statusMessage = CopyText.discoveryFailed
+        } else if !servicesRunning {
+            statusMessage = l10n.servicesStopped
+        } else if isListening {
+            statusMessage = l10n.listening
+        } else {
+            statusMessage = l10n.startingServices
+        }
+
+        setUpdateStatus(updateStatusKind)
+    }
+
+    private func setUpdateStatus(_ kind: UpdateStatusKind?) {
+        updateStatusKind = kind
+        switch kind {
+        case .checking:
+            updateStatusMessage = CopyText.updateChecking
+        case .upToDate:
+            updateStatusMessage = CopyText.updateUpToDate
+        case .failed:
+            updateStatusMessage = CopyText.updateCheckFailed
+        case .available(let version):
+            updateStatusMessage = l10n.updateAvailable(version)
+        case nil:
+            updateStatusMessage = nil
+        }
+    }
+
     private func applyAppearance() {
         switch appearance {
         case .system:
@@ -281,7 +411,7 @@ final class AppModel {
         panel.canChooseFiles = false
         panel.canChooseDirectories = true
         panel.allowsMultipleSelection = false
-        panel.prompt = "选择"
+        panel.prompt = l10n.choosePanel
         panel.directoryURL = downloadDirectory
         if panel.runModal() == .OK, let url = panel.url {
             downloadDirectory = url
@@ -304,7 +434,7 @@ final class AppModel {
         panel.canChooseFiles = true
         panel.canChooseDirectories = true
         panel.allowsMultipleSelection = true
-        panel.prompt = "添加"
+        panel.prompt = l10n.addPanel
         if panel.runModal() == .OK {
             addFiles(panel.urls)
         }
@@ -421,7 +551,7 @@ final class AppModel {
                 self.incomingQueue.append(request)
                 NotificationService.notify(
                     title: request.senderName,
-                    body: "想发送 \(request.fileName)"
+                    body: L10n.current.wantsToSend(request.fileName)
                 )
                 self.presentNextIncoming()
                 NSApp.activate(ignoringOtherApps: true)
@@ -484,7 +614,7 @@ final class AppModel {
                     record.bytesPerSecond = 0
                     record.finishedAt = Date()
                     upsert(record)
-                    NotificationService.notify(title: "发送完成", body: "\(file.url.lastPathComponent) 已发送到 \(device.name)")
+                    NotificationService.notify(title: L10n.current.sendCompletedTitle, body: L10n.current.sentToDevice(file: file.url.lastPathComponent, device: device.name))
                 } catch {
                     allSucceeded = false
                     record.status = .failed
@@ -492,7 +622,7 @@ final class AppModel {
                     record.finishedAt = Date()
                     upsert(record)
                     lastError = record.errorMessage
-                    NotificationService.notify(title: "发送失败", body: file.url.lastPathComponent)
+                    NotificationService.notify(title: L10n.current.sendFailedTitle, body: file.url.lastPathComponent)
                 }
             }
             isSending = false
@@ -528,8 +658,8 @@ final class AppModel {
         )
         upsert(record)
         NotificationService.notify(
-            title: "接收完成",
-            body: "来自 \(file.senderName) 的 \(file.fileName) 已保存",
+            title: L10n.current.receiveCompletedTitle,
+            body: L10n.current.receivedFromSender(file: file.fileName, sender: file.senderName),
             userInfo: ["path": file.savedURL.path]
         )
     }
@@ -594,6 +724,13 @@ final class AppModel {
         }
         return CopyText.sendFailed
     }
+}
+
+private enum UpdateStatusKind: Equatable {
+    case checking
+    case upToDate
+    case failed
+    case available(String)
 }
 
 private struct PeerShareState: Sendable {

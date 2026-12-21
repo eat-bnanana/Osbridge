@@ -1,0 +1,2 @@
+"NSLocalNetworkUsageDescription" = "Osbridge 需要访问局域网，以便发现附近设备并传输文件。";
+"NSDownloadsFolderUsageDescription" = "Osbridge 需要把接收到的文件保存到下载文件夹。";

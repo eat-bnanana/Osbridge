@@ -29,6 +29,13 @@ if [[ -f "$ROOT/Sources/Osbridge/Resources/AppIcon.icns" ]]; then
   cp "$ROOT/Sources/Osbridge/Resources/AppIcon.icns" "$APP/Contents/Resources/AppIcon.icns"
 fi
 
+for locale in zh-Hans en; do
+  if [[ -d "$ROOT/Sources/Osbridge/Resources/${locale}.lproj" ]]; then
+    mkdir -p "$APP/Contents/Resources/${locale}.lproj"
+    cp "$ROOT/Sources/Osbridge/Resources/${locale}.lproj/"* "$APP/Contents/Resources/${locale}.lproj/"
+  fi
+done
+
 # Make sure the binary can find SwiftPM resources next to the app bundle.
 if [[ -d "$RES_BUNDLE" ]]; then
   cp -R "$RES_BUNDLE" "$APP/Contents/MacOS/"
