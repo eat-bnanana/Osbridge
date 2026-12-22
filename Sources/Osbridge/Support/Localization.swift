@@ -92,8 +92,10 @@ struct L10n {
     var unknownPlatform: String { pick("未知系统", "Unknown") }
     var queued: String { pick("等待发送", "Queued") }
     var transferring: String { pick("传输中", "Transferring") }
+    var waitingForAccept: String { pick("等待对方接收", "Waiting for accept") }
     var completed: String { pick("已完成", "Completed") }
     var failed: String { pick("失败", "Failed") }
+    var cancelled: String { pick("已取消", "Cancelled") }
     var online: String { pick("在线", "Online") }
     var offline: String { pick("离线", "Offline") }
     var connected: String { pick("已连接", "Connected") }
@@ -152,6 +154,10 @@ struct L10n {
     var receiveFailed: String { pick("接收文件失败。", "Failed to receive the file.") }
     var waitingDevices: String { pick("正在等待附近设备上线", "Waiting for nearby devices") }
     var transferRejected: String { pick("对方拒绝了这次传输。", "The other device declined this transfer.") }
+    var sendCancelled: String { pick("已取消发送。", "Sending was cancelled.") }
+    var acceptTimedOut: String { pick("对方长时间未接收，发送已停止。", "The other device did not accept in time. Sending stopped.") }
+    var receiveTimedOut: String { pick("接收确认已超时，已自动拒绝。", "The receive request timed out and was declined.") }
+    var senderCancelledTransfer: String { pick("对方已取消发送。", "The other device cancelled the transfer.") }
     var updateCheckFailed: String { pick("暂时无法检查更新，请稍后重试。", "Unable to check for updates. Try again later.") }
     var updateAvailableTitle: String { pick("发现新版本", "Update available") }
     var updateUpToDate: String { pick("当前已是最新版本", "You're up to date") }
@@ -259,6 +265,8 @@ struct L10n {
     var startSending: String { pick("开始发送", "Send") }
     var sending: String { pick("传输中…", "Sending…") }
     var sendCompleted: String { pick("传输完成", "Sent") }
+    var cancelSending: String { pick("取消发送", "Cancel sending") }
+    var waitingForAcceptHint: String { pick("文件已发出，正在等待对方确认接收。", "The file was sent. Waiting for the other device to accept.") }
 
     // MARK: - Chat
 
@@ -404,6 +412,9 @@ struct L10n {
     var keepBoth: String { pick("保留两个文件", "Keep both") }
     var overwrite: String { pick("覆盖", "Overwrite") }
     var accept: String { pick("接收", "Accept") }
+    func receiveTimeoutHint(_ seconds: Int) -> String {
+        pick("请在 \(seconds) 秒内确认，超时将自动拒绝。", "Confirm within \(seconds) seconds, or the transfer will be declined.")
+    }
     var help: String { pick("使用说明", "Help") }
     var howToUse: String { pick("如何使用 Osbridge", "How to use Osbridge") }
     var helpStep1: String { pick("1. 两台电脑连接同一局域网，并打开 Osbridge。如果系统询问局域网权限，请选择允许；若之前拒绝了，可在概览或设置中重新申请。", "1. Connect both computers to the same local network and open Osbridge. Allow local network access if macOS asks. If you declined earlier, request it again from Overview or Settings.") }

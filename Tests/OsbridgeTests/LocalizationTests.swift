@@ -24,6 +24,9 @@ struct LocalizationTests {
         #expect(l10n.sendChat == "Send")
         #expect(l10n.showInFinder == "Show in Finder")
         #expect(l10n.receivedFileReady == "The file was saved. You can open its folder now.")
+        #expect(l10n.cancelSending == "Cancel sending")
+        #expect(l10n.waitingForAccept == "Waiting for accept")
+        #expect(l10n.acceptTimedOut == "The other device did not accept in time. Sending stopped.")
     }
 
     @Test func chineseCopyIsAvailable() {
@@ -46,6 +49,9 @@ struct LocalizationTests {
         #expect(l10n.chatPlaceholder == "输入消息，按回车发送")
         #expect(l10n.showInFinder == "打开所在文件夹")
         #expect(l10n.receivedFileReady == "文件已保存，可以直接打开所在文件夹。")
+        #expect(l10n.cancelSending == "取消发送")
+        #expect(l10n.waitingForAccept == "等待对方接收")
+        #expect(l10n.acceptTimedOut == "对方长时间未接收，发送已停止。")
     }
 
     @Test func languagePreferenceResolvesExplicitChoices() {

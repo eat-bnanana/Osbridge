@@ -18,7 +18,7 @@ struct HistoryView: View {
                     model.showClearHistoryConfirm = true
                 }
                 .buttonStyle(SecondaryButtonStyle())
-                .disabled(model.transfers.filter { $0.status == .completed || $0.status == .failed }.isEmpty)
+                .disabled(model.transfers.filter { $0.status.isFinished }.isEmpty)
             }
             .padding(.horizontal, 28)
             .padding(.top, 8)
@@ -80,7 +80,7 @@ struct TransferRow: View {
                 }
                 Spacer()
                 VStack(alignment: .trailing, spacing: 4) {
-                    Text(record.status.title)
+                    Text(record.statusTitle)
                         .font(.system(size: 12, weight: .semibold))
                         .foregroundStyle(statusColor)
                     if record.localFileDeleted {
@@ -98,7 +98,7 @@ struct TransferRow: View {
                 ProgressView(value: record.progress)
                     .tint(Theme.accent)
                 HStack {
-                    Text(record.speedText)
+                    Text(record.isWaitingForAccept ? model.l10n.waitingForAcceptHint : record.speedText)
                     Spacer()
                     Text(record.remainingText)
                 }
@@ -114,7 +114,12 @@ struct TransferRow: View {
 
             if showsActions {
                 HStack(spacing: 14) {
-                    if !compact, record.status == .failed, record.direction == .sending {
+                    if record.status == .transferring, record.direction == .sending {
+                        Button(model.l10n.cancelSending) { model.cancelSend() }
+                            .buttonStyle(.plain)
+                            .foregroundStyle(Theme.danger)
+                    }
+                    if !compact, (record.status == .failed || record.status == .cancelled), record.direction == .sending {
                         Button(model.l10n.sendAgain) { model.retry(record) }
                             .buttonStyle(.plain)
                             .foregroundStyle(Theme.accentDark)
@@ -129,7 +134,7 @@ struct TransferRow: View {
                                 .foregroundStyle(Theme.accentDark)
                         }
                     }
-                    if !compact, record.status == .completed || record.status == .failed {
+                    if !compact, record.status.isFinished {
                         Button(model.l10n.deleteRecord) { model.deleteRecord(record) }
                             .buttonStyle(.plain)
                             .foregroundStyle(Theme.textSecondary)
@@ -148,10 +153,13 @@ struct TransferRow: View {
     }
 
     private var showsActions: Bool {
+        if record.status == .transferring, record.direction == .sending {
+            return true
+        }
         if record.direction == .receiving, !record.localFileDeleted, record.status == .completed {
             return true
         }
-        if !compact, record.status == .completed || record.status == .failed {
+        if !compact, record.status.isFinished {
             return true
         }
         return false
@@ -163,6 +171,7 @@ struct TransferRow: View {
         case .transferring: return Theme.accent
         case .completed: return Theme.success
         case .failed: return Theme.danger
+        case .cancelled: return Theme.textSecondary
         }
     }
 }

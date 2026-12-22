@@ -16,6 +16,7 @@ final class HTTPInboxServer: @unchecked Sendable {
     var onChat: ((ChatPacket) -> Void)?
     var onReceiveFailed: ((String) -> Void)?
     var onConfirm: ((IncomingReceiveRequest) async -> ReceiveDecision)?
+    var onConfirmAborted: ((UUID) -> Void)?
     var shouldAutoReceive: ((String) -> Bool)?
     var autoReceive = false
     var downloadDirectory: URL
@@ -284,17 +285,18 @@ final class HTTPInboxServer: @unchecked Sendable {
                 if self.autoReceive || self.shouldAutoReceive?(senderId) == true {
                     decision = .accept(overwrite: false)
                 } else if let onConfirm = self.onConfirm {
-                    decision = await onConfirm(
-                        IncomingReceiveRequest(
-                            id: UUID(),
-                            senderName: senderName,
-                            senderId: senderId,
-                            fileName: fileName,
-                            size: expected,
-                            saveDirectory: self.downloadDirectory,
-                            hasConflict: hasConflict
-                        )
+                    let request = IncomingReceiveRequest(
+                        id: UUID(),
+                        senderName: senderName,
+                        senderId: senderId,
+                        fileName: fileName,
+                        size: expected,
+                        saveDirectory: self.downloadDirectory,
+                        hasConflict: hasConflict,
+                        expiresAt: Date().addingTimeInterval(OsbridgeProtocol.acceptTimeout)
                     )
+                    self.watchDisconnect(connection, requestId: request.id)
+                    decision = await onConfirm(request)
                 } else {
                     decision = .reject
                 }
@@ -339,6 +341,13 @@ final class HTTPInboxServer: @unchecked Sendable {
             try? FileManager.default.removeItem(at: tempURL)
             onReceiveFailed?(CopyText.receiveFailed)
             respond(connection, status: 500, body: #"{"ok":false}"#)
+        }
+    }
+
+    private func watchDisconnect(_ connection: NWConnection, requestId: UUID) {
+        connection.receive(minimumIncompleteLength: 1, maximumLength: 1) { [weak self] _, _, isComplete, error in
+            guard isComplete || error != nil else { return }
+            self?.onConfirmAborted?(requestId)
         }
     }
 

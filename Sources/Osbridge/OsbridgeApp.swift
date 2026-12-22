@@ -37,6 +37,12 @@ struct OsbridgeApp: App {
                     model.revealDownloads()
                 }
                 .keyboardShortcut("d", modifiers: [.command, .shift])
+
+                Button(model.l10n.cancelSending) {
+                    model.cancelSend()
+                }
+                .keyboardShortcut(".", modifiers: [.command])
+                .disabled(model.sendPhase != .sending)
             }
             CommandGroup(after: .appInfo) {
                 Button(model.l10n.checkForUpdatesMenu) {

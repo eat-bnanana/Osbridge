@@ -164,11 +164,12 @@ final class DiscoveryService: @unchecked Sendable {
 
             let sourceHost = String(cString: inet_ntoa(addr.sin_addr))
             var host = packet.host
-            if host.isEmpty || host == "0.0.0.0" || host.hasPrefix("127.") || !LANGuard.isAllowed(host) {
+            if LANGuard.isAllowed(sourceHost), !sourceHost.hasPrefix("127.") {
                 host = sourceHost
-            } else if LANGuard.isAllowed(sourceHost) {
+            } else if host.isEmpty || host == "0.0.0.0" || host.hasPrefix("127.") || !LANGuard.isAllowed(host) {
                 host = sourceHost
             }
+            guard LANGuard.isAllowed(host) else { continue }
 
             devices[packet.id] = PeerDevice(
                 id: packet.id,

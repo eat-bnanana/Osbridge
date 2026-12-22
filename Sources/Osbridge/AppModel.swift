@@ -54,6 +54,8 @@ final class AppModel {
     private let inbox: HTTPInboxServer
     private let pathMonitor = NWPathMonitor()
     private var isSending = false
+    private var sendSession: TransferSession?
+    private var incomingTimeoutTasks: [UUID: Task<Void, Never>] = [:]
     private var servicesRunning = false
     private var didCheckUpdatesOnLaunch = false
     private var permissionMonitorTask: Task<Void, Never>?
@@ -83,6 +85,10 @@ final class AppModel {
 
     var activeTransfers: [TransferRecord] {
         transfers.filter { $0.status == .queued || $0.status == .transferring }
+    }
+
+    var isWaitingForAccept: Bool {
+        activeTransfers.contains { $0.isWaitingForAccept }
     }
 
     var pendingTotalBytes: Int64 {
@@ -125,7 +131,7 @@ final class AppModel {
 
     var sendButtonTitle: String {
         switch sendPhase {
-        case .sending: return l10n.sending
+        case .sending: return isWaitingForAccept ? l10n.waitingForAccept : l10n.sending
         case .completed: return l10n.sendCompleted
         case .idle: return l10n.startSending
         }
@@ -171,7 +177,18 @@ final class AppModel {
         self.downloadDirectory = resolvedDownload
         self.inbox = HTTPInboxServer(downloadDirectory: resolvedDownload)
         self.transfers = HistoryStore.load()
-        self.chatMessages = ChatStore.load()
+        let loadedChat = ChatStore.load()
+        let recoveredChat = loadedChat.map { message in
+            var updated = message
+            if updated.isLocal && updated.status == .sending {
+                updated.status = .failed
+            }
+            return updated
+        }
+        self.chatMessages = recoveredChat
+        if recoveredChat != loadedChat {
+            ChatStore.save(recoveredChat)
+        }
         let storedAutoReceive = UserDefaults.standard.bool(forKey: "autoReceiveFiles")
         self.autoReceiveFiles = storedAutoReceive
         self.peerState.withLock { $0.autoReceive = storedAutoReceive }
@@ -343,6 +360,11 @@ final class AppModel {
         inbox.onConfirm = { [weak self] request in
             await self?.waitForDecision(request) ?? .reject
         }
+        inbox.onConfirmAborted = { [weak self] requestId in
+            Task { @MainActor in
+                self?.abortIncoming(requestId, notice: L10n.current.senderCancelledTransfer)
+            }
+        }
         inbox.shouldAutoReceive = { [weak self] senderId in
             guard let self else { return false }
             return self.peerState.withLock { $0.autoReceive && $0.knownPeerIds.contains(senderId) }
@@ -364,6 +386,7 @@ final class AppModel {
         isListening = false
         isDiscovering = false
         statusMessage = l10n.servicesStopped
+        sendSession?.cancel()
         if let continuation = receiveContinuation {
             receiveContinuation = nil
             continuation.resume(returning: .reject)
@@ -374,6 +397,7 @@ final class AppModel {
         incomingWaiters.removeAll()
         incomingQueue.removeAll()
         incomingRequest = nil
+        cancelIncomingTimeouts()
     }
 
     func handleWindowClosed() {
@@ -545,21 +569,31 @@ final class AppModel {
 
         isSendingChat = true
         Task {
-            var delivered = 0
-            var unsupported = 0
-            for peer in peers {
-                do {
-                    try await ChatClient.send(packet, to: peer)
-                    delivered += 1
-                } catch let error as OsbridgeError {
-                    if case .chatUnsupported = error {
-                        unsupported += 1
+            defer { isSendingChat = false }
+            let results = await withTaskGroup(of: ChatDeliveryResult.self, returning: [ChatDeliveryResult].self) { group in
+                for peer in peers {
+                    group.addTask {
+                        do {
+                            try await ChatClient.send(packet, to: peer)
+                            return .delivered
+                        } catch let error as OsbridgeError {
+                            if case .chatUnsupported = error {
+                                return .unsupported
+                            }
+                            return .failed
+                        } catch {
+                            return .failed
+                        }
                     }
-                } catch {
-                    continue
                 }
+                var collected: [ChatDeliveryResult] = []
+                for await result in group {
+                    collected.append(result)
+                }
+                return collected
             }
-            isSendingChat = false
+            let delivered = results.filter { $0 == .delivered }.count
+            let unsupported = results.filter { $0 == .unsupported }.count
             if delivered > 0 {
                 message.status = .sent
                 updateChat(message)
@@ -636,6 +670,11 @@ final class AppModel {
     func removePending(_ item: LocalFileItem) {
         guard sendPhase != .sending else { return }
         pendingFiles.removeAll { $0.url == item.url }
+    }
+
+    func cancelSend() {
+        guard sendPhase == .sending else { return }
+        sendSession?.cancel()
     }
 
     func sendPending() {
@@ -777,18 +816,14 @@ final class AppModel {
     }
 
     func clearHistory() {
-        transfers.removeAll { $0.status == .completed || $0.status == .failed }
+        transfers.removeAll { $0.status.isFinished }
         persistHistory()
         showClearHistoryConfirm = false
     }
 
     func resolveIncoming(_ decision: ReceiveDecision) {
         guard let request = incomingRequest else { return }
-        incomingRequest = nil
-        if let waiter = incomingWaiters.removeValue(forKey: request.id) {
-            waiter.resume(returning: decision)
-        }
-        presentNextIncoming()
+        finishIncoming(request.id, decision: decision)
     }
 
     private func waitForDecision(_ request: IncomingReceiveRequest) async -> ReceiveDecision {
@@ -796,6 +831,7 @@ final class AppModel {
             Task { @MainActor in
                 self.incomingWaiters[request.id] = continuation
                 self.incomingQueue.append(request)
+                self.scheduleIncomingTimeout(request)
                 NotificationService.notify(
                     title: request.senderName,
                     body: L10n.current.wantsToSend(request.fileName)
@@ -804,6 +840,46 @@ final class AppModel {
                 NSApp.activate(ignoringOtherApps: true)
             }
         }
+    }
+
+    private func scheduleIncomingTimeout(_ request: IncomingReceiveRequest) {
+        incomingTimeoutTasks[request.id]?.cancel()
+        let delay = max(0, request.expiresAt.timeIntervalSinceNow)
+        incomingTimeoutTasks[request.id] = Task { @MainActor in
+            try? await Task.sleep(nanoseconds: UInt64(delay * 1_000_000_000))
+            guard !Task.isCancelled else { return }
+            self.abortIncoming(request.id, notice: self.l10n.receiveTimedOut)
+        }
+    }
+
+    private func abortIncoming(_ requestId: UUID, notice: String?) {
+        guard incomingWaiters[requestId] != nil || incomingRequest?.id == requestId || incomingQueue.contains(where: { $0.id == requestId }) else {
+            return
+        }
+        if let notice {
+            lastNotice = notice
+        }
+        finishIncoming(requestId, decision: .reject)
+    }
+
+    private func finishIncoming(_ requestId: UUID, decision: ReceiveDecision) {
+        incomingTimeoutTasks[requestId]?.cancel()
+        incomingTimeoutTasks[requestId] = nil
+        if incomingRequest?.id == requestId {
+            incomingRequest = nil
+        }
+        incomingQueue.removeAll { $0.id == requestId }
+        if let waiter = incomingWaiters.removeValue(forKey: requestId) {
+            waiter.resume(returning: decision)
+        }
+        presentNextIncoming()
+    }
+
+    private func cancelIncomingTimeouts() {
+        for task in incomingTimeoutTasks.values {
+            task.cancel()
+        }
+        incomingTimeoutTasks.removeAll()
     }
 
     private func presentNextIncoming() {
@@ -817,10 +893,18 @@ final class AppModel {
         isSending = true
         sendPhase = .sending
         sidebar = .send
+        let session = TransferSession()
+        sendSession = session
 
         Task {
             var allSucceeded = true
+            var stoppedEarly = false
             for file in files {
+                if session.isCancelled {
+                    stoppedEarly = true
+                    allSucceeded = false
+                    break
+                }
                 var record = TransferRecord(
                     id: UUID(),
                     peerName: device.name,
@@ -847,12 +931,11 @@ final class AppModel {
                         to: device,
                         senderName: deviceName,
                         senderId: deviceId,
+                        session: session,
                         onProgress: { sent in
                             Task { @MainActor in
                                 guard meter.shouldPublish(sent: sent, total: file.size) else { return }
-                                record.transferredBytes = sent
-                                record.bytesPerSecond = meter.bytesPerSecond
-                                self.upsert(record)
+                                self.updateTransferProgress(id: record.id, sent: sent, bytesPerSecond: meter.bytesPerSecond)
                             }
                         }
                     )
@@ -864,16 +947,29 @@ final class AppModel {
                     NotificationService.notify(title: L10n.current.sendCompletedTitle, body: L10n.current.sentToDevice(file: file.url.lastPathComponent, device: device.name))
                 } catch {
                     allSucceeded = false
-                    record.status = .failed
-                    record.errorMessage = Self.mapSendError(error)
+                    let cancelled = session.isCancelled || Self.isCancelled(error)
+                    record.status = cancelled ? .cancelled : .failed
+                    record.errorMessage = cancelled ? l10n.sendCancelled : Self.mapSendError(error)
                     record.finishedAt = Date()
                     upsert(record)
+                    if cancelled {
+                        lastNotice = l10n.sendCancelled
+                        stoppedEarly = true
+                        break
+                    }
                     lastError = record.errorMessage
                     NotificationService.notify(title: L10n.current.sendFailedTitle, body: file.url.lastPathComponent)
+                    if Self.isAcceptTimeout(error) {
+                        stoppedEarly = true
+                        break
+                    }
                 }
             }
             isSending = false
-            if allSucceeded {
+            sendSession = nil
+            if stoppedEarly && !session.isCancelled {
+                sendPhase = .idle
+            } else if allSucceeded {
                 if clearPending {
                     pendingFiles = []
                 }
@@ -946,6 +1042,13 @@ final class AppModel {
         )
     }
 
+    private func updateTransferProgress(id: UUID, sent: Int64, bytesPerSecond: Double) {
+        guard let index = transfers.firstIndex(where: { $0.id == id }) else { return }
+        guard transfers[index].status == .transferring else { return }
+        transfers[index].transferredBytes = sent
+        transfers[index].bytesPerSecond = bytesPerSecond
+    }
+
     private func upsert(_ record: TransferRecord) {
         if let index = transfers.firstIndex(where: { $0.id == record.id }) {
             transfers[index] = record
@@ -956,7 +1059,7 @@ final class AppModel {
     }
 
     private func persistHistory() {
-        HistoryStore.save(transfers.filter { $0.status == .completed || $0.status == .failed })
+        HistoryStore.save(transfers.filter { $0.status.isFinished })
     }
 
     private func observeWindowClose() {
@@ -1094,6 +1197,20 @@ final class AppModel {
         pathMonitor.start(queue: DispatchQueue(label: "osbridge.path"))
     }
 
+    private static func isCancelled(_ error: Error) -> Bool {
+        if let osError = error as? OsbridgeError, case .cancelled = osError {
+            return true
+        }
+        return false
+    }
+
+    private static func isAcceptTimeout(_ error: Error) -> Bool {
+        if let osError = error as? OsbridgeError, case .acceptTimedOut = osError {
+            return true
+        }
+        return false
+    }
+
     private static func mapSendError(_ error: Error) -> String {
         if let osError = error as? OsbridgeError, let text = osError.errorDescription {
             return text
@@ -1128,6 +1245,12 @@ final class AppModel {
         }
         return L10n.current.deleteLocalFileFailed
     }
+}
+
+private enum ChatDeliveryResult {
+    case delivered
+    case unsupported
+    case failed
 }
 
 private enum UpdateStatusKind: Equatable {

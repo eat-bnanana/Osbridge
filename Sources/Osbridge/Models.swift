@@ -105,6 +105,7 @@ enum TransferStatus: String, Codable {
     case transferring
     case completed
     case failed
+    case cancelled
 
     var title: String {
         switch self {
@@ -112,7 +113,12 @@ enum TransferStatus: String, Codable {
         case .transferring: return L10n.current.transferring
         case .completed: return L10n.current.completed
         case .failed: return L10n.current.failed
+        case .cancelled: return L10n.current.cancelled
         }
+    }
+
+    var isFinished: Bool {
+        self == .completed || self == .failed || self == .cancelled
     }
 }
 
@@ -201,15 +207,23 @@ struct TransferRecord: Identifiable, Hashable, Codable {
         return min(1, Double(transferredBytes) / Double(totalBytes))
     }
 
+    var isWaitingForAccept: Bool {
+        status == .transferring && direction == .sending && totalBytes > 0 && transferredBytes >= totalBytes
+    }
+
+    var statusTitle: String {
+        isWaitingForAccept ? L10n.current.waitingForAccept : status.title
+    }
+
     var remainingText: String {
-        guard status == .transferring, bytesPerSecond > 1 else { return "" }
+        guard status == .transferring, !isWaitingForAccept, bytesPerSecond > 1 else { return "" }
         let remain = Double(max(0, totalBytes - transferredBytes)) / bytesPerSecond
         if remain < 60 { return L10n.current.remainingSeconds(Int(remain)) }
         return L10n.current.remainingMinutes(Int(remain / 60))
     }
 
     var speedText: String {
-        guard status == .transferring, bytesPerSecond > 1 else { return "" }
+        guard status == .transferring, !isWaitingForAccept, bytesPerSecond > 1 else { return "" }
         return "\(FileOps.formatBytes(Int64(bytesPerSecond)))/s"
     }
 }
@@ -227,6 +241,7 @@ struct IncomingReceiveRequest: Identifiable {
     var size: Int64
     var saveDirectory: URL
     var hasConflict: Bool
+    var expiresAt: Date
 }
 
 enum SendPhase {
@@ -281,6 +296,8 @@ enum OsbridgeError: LocalizedError {
     case emptyChat
     case chatTooLong
     case chatUnsupported
+    case cancelled
+    case acceptTimedOut
 
     var errorDescription: String? {
         switch self {
@@ -306,6 +323,10 @@ enum OsbridgeError: LocalizedError {
             return L10n.current.chatTooLong
         case .chatUnsupported:
             return L10n.current.chatUnsupported
+        case .cancelled:
+            return L10n.current.sendCancelled
+        case .acceptTimedOut:
+            return L10n.current.acceptTimedOut
         }
     }
 }

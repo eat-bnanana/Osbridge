@@ -2,6 +2,22 @@
 
 本文件记录 Osbridge 的版本变化。版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [1.5.2] - 2026-12-22
+
+修复 Mac 能接收、但不能把聊天和文件发给附近设备的问题，并补上发送取消和接收超时。
+
+### 新增
+
+- 发送过程中可以取消发送
+- 对方长时间未确认接收时，发送会超时结束，不再一直停在发送中
+- 接收确认超时后会自动拒绝
+
+### 修复
+
+- 发送聊天和文件时改为带超时的局域网连接，避免某一台设备无响应后一直卡住
+- 聊天消息会同时发给当前在线设备，不再逐台等待
+- 发现设备时优先使用对方的实际来源地址，并忽略 VPN / 虚拟网卡地址
+
 ## [1.5.1] - 2026-12-21
 
 在 1.5.0 的基础上补上接收文件后的打开入口。
@@ -89,6 +105,7 @@
 - 暂不支持暂停、继续和断点续传
 - 应用使用本地签名，首次打开时 macOS 可能提示无法验证开发者
 
+[1.5.2]: https://github.com/eat-bnanana/Osbridge/releases/tag/v1.5.2
 [1.5.1]: https://github.com/eat-bnanana/Osbridge/releases/tag/v1.5.1
 [1.5.0]: https://github.com/eat-bnanana/Osbridge/releases/tag/v1.5.0
 [1.4.0]: https://github.com/eat-bnanana/Osbridge/releases/tag/v1.4.0

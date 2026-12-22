@@ -321,11 +321,23 @@ struct SendView: View {
                     .foregroundStyle(Theme.textSecondary)
             }
             Spacer()
-            Button(model.sendButtonTitle) {
-                model.sendPending()
+            if model.sendPhase == .sending {
+                if model.isWaitingForAccept {
+                    Text(model.l10n.waitingForAcceptHint)
+                        .font(.system(size: 12))
+                        .foregroundStyle(Theme.textSecondary)
+                }
+                Button(model.l10n.cancelSending) {
+                    model.cancelSend()
+                }
+                .buttonStyle(SecondaryButtonStyle())
+            } else {
+                Button(model.sendButtonTitle) {
+                    model.sendPending()
+                }
+                .buttonStyle(PrimaryButtonStyle())
+                .disabled(!model.canSend)
             }
-            .buttonStyle(PrimaryButtonStyle())
-            .disabled(!model.canSend)
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 12)

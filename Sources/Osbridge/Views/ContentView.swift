@@ -143,6 +143,12 @@ struct ReceiveConfirmView: View {
                     .font(.system(size: 13))
                     .foregroundStyle(Theme.warning)
             }
+            TimelineView(.periodic(from: .now, by: 1)) { context in
+                let remain = max(0, Int(ceil(request.expiresAt.timeIntervalSince(context.date))))
+                Text(model.l10n.receiveTimeoutHint(remain))
+                    .font(.system(size: 12))
+                    .foregroundStyle(Theme.textSecondary)
+            }
             HStack {
                 Button(model.l10n.decline) { model.resolveIncoming(.reject) }
                     .buttonStyle(SecondaryButtonStyle())

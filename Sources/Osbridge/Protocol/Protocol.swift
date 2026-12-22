@@ -14,8 +14,10 @@ enum OsbridgeProtocol {
     static let chatType = "osbridge:chat"
     static let maxChatCharacters = 4000
     static let maxChatBodyBytes = 16 * 1024
+    static let acceptTimeout: TimeInterval = 60
+    static let acceptResponseTimeout: TimeInterval = 65
     static let platform = "darwin"
-    static let appVersion = "1.5.1"
+    static let appVersion = "1.5.2"
 }
 
 struct HelloPacket: Codable, Equatable {
@@ -258,7 +260,11 @@ enum LANGuard {
 
 enum LocalNetwork {
     static func primaryIPv4() -> String {
-        ipv4Addresses().first ?? "127.0.0.1"
+        let addresses = ipv4Addresses()
+        if let lan = addresses.first(where: { LANGuard.isAllowed($0) && $0 != "127.0.0.1" && !$0.hasPrefix("127.") }) {
+            return lan
+        }
+        return addresses.first ?? "127.0.0.1"
     }
 
     static func ipv4Addresses() -> [String] {
@@ -284,9 +290,14 @@ enum LocalNetwork {
                     NI_NUMERICHOST
                 )
                 let address = String(cString: hostname)
-                if !address.hasPrefix("169.254.") {
-                    addresses.append(address)
+                let ifName = String(cString: current.pointee.ifa_name)
+                if ifName.hasPrefix("utun") || ifName.hasPrefix("awdl") || ifName.hasPrefix("llw") {
+                    continue
                 }
+                if address.hasPrefix("169.254.") || address.hasPrefix("198.18.") || address.hasPrefix("198.19.") {
+                    continue
+                }
+                addresses.append(address)
             }
             pointer = current.pointee.ifa_next
         }
