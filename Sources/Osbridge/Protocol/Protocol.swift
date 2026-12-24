@@ -14,10 +14,18 @@ enum OsbridgeProtocol {
     static let chatType = "osbridge:chat"
     static let maxChatCharacters = 4000
     static let maxChatBodyBytes = 16 * 1024
+    static let maxFileBytes: Int64 = 8 * 1024 * 1024 * 1024
+    static let archiveRecommendFileCount = 20
     static let acceptTimeout: TimeInterval = 60
     static let acceptResponseTimeout: TimeInterval = 65
     static let platform = "darwin"
-    static let appVersion = "1.5.2"
+    static let appVersion = "1.6.0"
+
+    static func isFileSizeAllowed(_ size: Int64) -> Bool {
+        size >= 0 && size <= maxFileBytes
+    }
+
+    static var maxFileSizeText: String { "8 GB" }
 }
 
 struct HelloPacket: Codable, Equatable {

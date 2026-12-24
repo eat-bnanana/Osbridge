@@ -156,6 +156,40 @@ struct L10n {
     var transferRejected: String { pick("对方拒绝了这次传输。", "The other device declined this transfer.") }
     var sendCancelled: String { pick("已取消发送。", "Sending was cancelled.") }
     var acceptTimedOut: String { pick("对方长时间未接收，发送已停止。", "The other device did not accept in time. Sending stopped.") }
+    func fileTooLarge(_ limit: String) -> String {
+        pick(
+            "单个文件不能超过 \(limit)，请拆分后再发送。",
+            "A single file cannot exceed \(limit). Split it and try again."
+        )
+    }
+    func oversizedFilesRejected(_ count: Int, limit: String) -> String {
+        if language == .zhHans {
+            return count == 1
+                ? "有 1 个文件超过 \(limit)，已跳过。请拆分后再发送。"
+                : "有 \(count) 个文件超过 \(limit)，已跳过。请拆分后再发送。"
+        }
+        return count == 1
+            ? "1 file exceeds \(limit) and was skipped. Split it and try again."
+            : "\(count) files exceed \(limit) and were skipped. Split them and try again."
+    }
+    var fileSizeLimitHint: String {
+        pick(
+            "单个文件最大 \(OsbridgeProtocol.maxFileSizeText)。文件夹和大量小文件建议先打成压缩包。",
+            "Each file can be up to \(OsbridgeProtocol.maxFileSizeText). Pack folders and many small files into an archive first."
+        )
+    }
+    var folderExpandedHint: String {
+        pick(
+            "文件夹已展开为其中的文件，会逐个发送。文件较多时建议先打成压缩包。",
+            "The folder was expanded into its files and will be sent one by one. Pack it into an archive if it contains many files."
+        )
+    }
+    var archiveRecommendedHint: String {
+        pick(
+            "当前队列文件较多。打成一个压缩包后发送，对方只需确认一次。",
+            "This queue has many files. Pack them into one archive so the other device only needs to confirm once."
+        )
+    }
     var receiveTimedOut: String { pick("接收确认已超时，已自动拒绝。", "The receive request timed out and was declined.") }
     var senderCancelledTransfer: String { pick("对方已取消发送。", "The other device cancelled the transfer.") }
     var updateCheckFailed: String { pick("暂时无法检查更新，请稍后重试。", "Unable to check for updates. Try again later.") }
@@ -329,6 +363,23 @@ struct L10n {
     var receivedFileReady: String { pick("文件已保存，可以直接打开所在文件夹。", "The file was saved. You can open its folder now.") }
     var openReceivedFile: String { pick("打开文件", "Open file") }
     var dismissReceivedBanner: String { pick("关闭", "Dismiss") }
+    var viewHistory: String { pick("查看记录", "View history") }
+    var sentFileReady: String { pick("对方已接收，可以在传输记录中查看。", "The other device received the files. You can review them in History.") }
+    func sentToDeviceSummary(device: String, count: Int, size: String) -> String {
+        if language == .zhHans {
+            return count == 1
+                ? "已发送到 \(device) · 1 个文件，共 \(size)"
+                : "已发送到 \(device) · \(count) 个文件，共 \(size)"
+        }
+        let files = count == 1 ? "1 file" : "\(count) files"
+        return "Sent to \(device) · \(files), \(size)"
+    }
+    func sentFilesToDevice(count: Int, device: String) -> String {
+        if language == .zhHans {
+            return "已向 \(device) 发送 \(count) 个文件"
+        }
+        return count == 1 ? "1 file was sent to \(device)" : "\(count) files were sent to \(device)"
+    }
     var deleteRecord: String { pick("删除记录", "Delete record") }
     var deleteLocalFile: String { pick("删除本地文件", "Delete local file") }
     var localFileDeleted: String { pick("本地文件已删除", "Local file deleted") }

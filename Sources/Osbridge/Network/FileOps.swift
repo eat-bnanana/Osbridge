@@ -76,6 +76,21 @@ enum FileOps {
         return folder
     }
 
+    static func containsDirectory(_ urls: [URL]) -> Bool {
+        urls.contains { url in
+            let accessed = url.startAccessingSecurityScopedResource()
+            defer {
+                if accessed { url.stopAccessingSecurityScopedResource() }
+            }
+            var isDir: ObjCBool = false
+            return FileManager.default.fileExists(atPath: url.path, isDirectory: &isDir) && isDir.boolValue
+        }
+    }
+
+    static func oversizedFiles(in items: [LocalFileItem]) -> [LocalFileItem] {
+        items.filter { !$0.isDirectory && !OsbridgeProtocol.isFileSizeAllowed($0.size) }
+    }
+
     static func formatBytes(_ bytes: Int64) -> String {
         let formatter = ByteCountFormatter()
         formatter.allowedUnits = [.useKB, .useMB, .useGB, .useBytes]

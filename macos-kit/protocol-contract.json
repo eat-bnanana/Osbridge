@@ -23,6 +23,8 @@
     "contentType": "application/octet-stream",
     "requiredHeaders": ["Content-Length", "X-File-Name", "X-Sender", "X-Sender-Id"],
     "successStatus": 201,
+    "maxFileBytes": 8589934592,
+    "tooLargeStatus": 413,
     "successBody": {
       "ok": true,
       "name": "project.zip",

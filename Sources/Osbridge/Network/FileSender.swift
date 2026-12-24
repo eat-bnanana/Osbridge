@@ -43,6 +43,9 @@ enum FileSender {
             throw OsbridgeError.io(CopyText.fileMissing)
         }
         let size = Int64((try fileURL.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0)
+        guard OsbridgeProtocol.isFileSizeAllowed(size) else {
+            throw OsbridgeError.fileTooLarge
+        }
         let safeName = (try? FilenameCodec.sanitize(remoteName)) ?? fileURL.lastPathComponent
         let response = try LANHTTPClient.postFile(
             host: device.host,
@@ -64,6 +67,9 @@ enum FileSender {
         )
         if response.status == 403 {
             throw OsbridgeError.http(response.status, L10n.current.transferRejected)
+        }
+        if response.status == 413 {
+            throw OsbridgeError.fileTooLarge
         }
         guard response.status == 201 || response.status == 200 else {
             throw OsbridgeError.http(response.status, CopyText.sendFailed)

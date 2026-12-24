@@ -137,6 +137,11 @@ struct SendView: View {
                 Text(model.l10n.dropHint)
                     .font(.system(size: 13))
                     .foregroundStyle(Theme.textSecondary)
+                Text(model.l10n.fileSizeLimitHint)
+                    .font(.system(size: 12))
+                    .foregroundStyle(Theme.textSecondary)
+                    .multilineTextAlignment(.center)
+                    .padding(.horizontal, 12)
             }
             .frame(maxWidth: .infinity, minHeight: 150)
             .background(model.isDropTargeted ? Theme.accentSoft : Theme.card)
@@ -190,6 +195,12 @@ struct SendView: View {
                     Text(model.l10n.pendingFilesSummary(count: model.pendingFiles.count, size: FileOps.formatBytes(model.pendingTotalBytes)))
                         .font(.system(size: 12, weight: .medium))
                         .foregroundStyle(Theme.textSecondary)
+                    if model.shouldRecommendArchive {
+                        Text(model.l10n.archiveRecommendedHint)
+                            .font(.system(size: 12))
+                            .foregroundStyle(Theme.warning)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                 }
             }
 

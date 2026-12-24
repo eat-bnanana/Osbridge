@@ -250,6 +250,12 @@ enum SendPhase {
     case completed
 }
 
+struct SendCompletionSummary: Equatable {
+    var deviceName: String
+    var fileCount: Int
+    var totalBytes: Int64
+}
+
 enum ChatSendStatus: String, Codable, Hashable {
     case sending
     case sent
@@ -298,6 +304,7 @@ enum OsbridgeError: LocalizedError {
     case chatUnsupported
     case cancelled
     case acceptTimedOut
+    case fileTooLarge
 
     var errorDescription: String? {
         switch self {
@@ -327,6 +334,8 @@ enum OsbridgeError: LocalizedError {
             return L10n.current.sendCancelled
         case .acceptTimedOut:
             return L10n.current.acceptTimedOut
+        case .fileTooLarge:
+            return L10n.current.fileTooLarge(OsbridgeProtocol.maxFileSizeText)
         }
     }
 }

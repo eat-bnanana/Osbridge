@@ -2,6 +2,17 @@
 
 本文件记录 Osbridge 的版本变化。版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [1.6.0] - 2026-12-24
+
+在 1.5.2 的基础上补上传输完成提醒，并限制单个文件大小。
+
+### 新增
+
+- 发送完成后会显示应用内提醒，并可直接打开传输记录
+- 接收完成后继续显示保存提醒；系统通知不可用时会播放提示音
+- 单个文件最大 8 GB，超出后发送和接收都会拒绝
+- 拖入文件夹或一次加入较多文件时，会提示先打成压缩包
+
 ## [1.5.2] - 2026-12-22
 
 修复 Mac 能接收、但不能把聊天和文件发给附近设备的问题，并补上发送取消和接收超时。
@@ -105,6 +116,7 @@
 - 暂不支持暂停、继续和断点续传
 - 应用使用本地签名，首次打开时 macOS 可能提示无法验证开发者
 
+[1.6.0]: https://github.com/eat-bnanana/Osbridge/releases/tag/v1.6.0
 [1.5.2]: https://github.com/eat-bnanana/Osbridge/releases/tag/v1.5.2
 [1.5.1]: https://github.com/eat-bnanana/Osbridge/releases/tag/v1.5.1
 [1.5.0]: https://github.com/eat-bnanana/Osbridge/releases/tag/v1.5.0

@@ -13,6 +13,9 @@ struct ContentView: View {
                 if let record = model.lastReceivedRecord {
                     ReceivedFileBanner(record: record)
                 }
+                if let summary = model.lastSentSummary {
+                    SentFileBanner(summary: summary)
+                }
                 Group {
                     switch model.sidebar {
                     case .overview: OverviewView()
@@ -113,6 +116,41 @@ struct ReceivedFileBanner: View {
             .buttonStyle(SecondaryButtonStyle())
             Button(model.l10n.dismissReceivedBanner) {
                 model.dismissReceivedBanner()
+            }
+            .buttonStyle(SecondaryButtonStyle())
+        }
+        .padding(.horizontal, 24)
+        .padding(.vertical, 12)
+        .background(.thinMaterial)
+        .overlay(alignment: .bottom) {
+            Rectangle().fill(Theme.glassDivider).frame(height: 1)
+        }
+    }
+}
+
+struct SentFileBanner: View {
+    @Environment(AppModel.self) private var model
+    let summary: SendCompletionSummary
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Image(systemName: "checkmark.circle.fill")
+                .foregroundStyle(Theme.success)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(model.l10n.sentToDeviceSummary(device: summary.deviceName, count: summary.fileCount, size: FileOps.formatBytes(summary.totalBytes)))
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(Theme.textPrimary)
+                Text(model.l10n.sentFileReady)
+                    .font(.system(size: 12))
+                    .foregroundStyle(Theme.textSecondary)
+            }
+            Spacer()
+            Button(model.l10n.viewHistory) {
+                model.openHistoryFromBanner()
+            }
+            .buttonStyle(PrimaryButtonStyle())
+            Button(model.l10n.dismissReceivedBanner) {
+                model.dismissSentBanner()
             }
             .buttonStyle(SecondaryButtonStyle())
         }

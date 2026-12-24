@@ -16,7 +16,7 @@
   <img src="https://img.shields.io/badge/Swift-5.9%2B-F05138?logo=swift&logoColor=white" alt="Swift">
   <img src="https://img.shields.io/badge/protocol-osbridge--lan--v1-6B5CE7" alt="Protocol">
   <a href="CHANGELOG.md">
-    <img src="https://img.shields.io/badge/changelog-1.5.2-2CB574" alt="Changelog">
+    <img src="https://img.shields.io/badge/changelog-1.6.0-2CB574" alt="Changelog">
   </a>
 </p>
 
@@ -46,7 +46,9 @@ Osbridge 面向同一 Wi-Fi 或有线网络里的电脑。打开应用后，它�
 - **聊天室**：进入局域网聊天室，向附近设备发送文字消息
 - **Finder 拖拽**：把文件拖进窗口即可加入发送队列
 - **传输进度**：显示进度、速度和剩余时间
+- **完成提醒**：发送完成后窗口顶部会提示结果，并可打开传输记录；接收完成后会提示文件已保存，可直接打开所在文件夹。系统通知可用时也会弹出通知，通知不可用时会播放提示音
 - **接收确认**：默认每次确认；也可开启自动接收
+- **文件大小限制**：单个文件最大 8 GB，超出后无法加入发送队列，接收端也会拒绝。拖入文件夹或一次加入 20 个及以上文件时，会提示先打成压缩包
 - **接收后打开目录**：文件保存后可直接打开所在文件夹，不必再自己去找
 - **传输记录**：查看历史，打开文件夹，或重新发送
 - **删除反馈**：删除本地文件后会提示结果，并在记录上标记已删除
@@ -64,7 +66,7 @@ Osbridge 面向同一 Wi-Fi 或有线网络里的电脑。打开应用后，它�
 
 前往 [Releases](https://github.com/eat-bnanana/Osbridge/releases/latest) 下载最新的 macOS 安装包。
 
-1. 下载 `Osbridge-1.5.2-macOS.zip`
+1. 下载 `Osbridge-1.6.0-macOS.zip`
 2. 解压后把 `Osbridge.app` 拖到「应用程序」
 3. 首次打开时，如果系统提示无法验证开发者，请在 Finder 中右键应用，选择「打开」
 4. 系统询问局域网权限时，选择允许；如果之前没有允许，可在设置中重新申请
@@ -101,8 +103,8 @@ swift test --disable-sandbox
 1. 两台电脑连接到同一个局域网。
 2. 两边都打开 Osbridge。
 3. 在「发送文件」中选择对方设备。
-4. 添加文件，点击「开始发送」。也可以读取当前剪切板，发送给已选设备。
-5. 接收方确认后，文件会保存到设定目录。默认目录是 `~/Downloads/Osbridge`。
+4. 添加文件，点击「开始发送」。也可以读取当前剪切板，发送给已选设备。单个文件不能超过 8 GB；文件夹和大量小文件建议先打成压缩包。
+5. 接收方确认后，文件会保存到设定目录。默认目录是 `~/Downloads/Osbridge`。发送或接收完成后，窗口顶部会显示提醒。
 6. 打开「聊天室」，输入文字后发送，附近已打开 Osbridge 的设备可以收到消息。
 
 如果一直看不到对方设备，请检查：
@@ -145,7 +147,7 @@ Osbridge 使用局域网协议 `osbridge-lan-v1`：
 | 文件接收 | TCP `48921`，`POST /api/inbox` |
 | 聊天消息 | TCP `48921`，`POST /api/chat` |
 
-设备每 3 秒广播一次 hello。超过 12 秒没有心跳会标记为离线。文件名使用 URI 编码，接收端会拒绝路径穿越，并先写入临时文件再保存。
+设备每 3 秒广播一次 hello。超过 12 秒没有心跳会标记为离线。文件名使用 URI 编码，接收端会拒绝路径穿越，并先写入临时文件再保存。单个文件最大 8 GB，超出时接收端返回 `413`。
 
 完整约定：
 
@@ -170,7 +172,7 @@ Osbridge/
 
 ## 版本
 
-当前版本是 **1.5.2**。各版本变化见 [CHANGELOG.md](CHANGELOG.md)，安装包见 [Releases](https://github.com/eat-bnanana/Osbridge/releases)。
+当前版本是 **1.6.0**。各版本变化见 [CHANGELOG.md](CHANGELOG.md)，安装包见 [Releases](https://github.com/eat-bnanana/Osbridge/releases)。
 
 ## 文档
 

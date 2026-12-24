@@ -30,6 +30,7 @@ Windows 端 `platform` 使用 `windows`。接收端应兼容字段大小写差�
 - 必需请求头：`Content-Length`、`X-File-Name`、`X-Sender`、`X-Sender-Id`
 - 文件名使用 URI component 编码
 - 拒绝路径穿越
+- 单个文件最大 8 GB（`8589934592` 字节）；超出时返回 `413`，`{"ok":false,"error":"too large"}`
 - 先写入临时文件，完成后再重命名
 - 成功状态码：`201`
 

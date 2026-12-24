@@ -80,6 +80,14 @@ struct ProtocolTests {
         #expect(packet?.type == "osbridge:chat")
     }
 
+    @Test func fileSizeLimitAllowsUpToEightGigabytes() {
+        #expect(OsbridgeProtocol.maxFileBytes == 8 * 1024 * 1024 * 1024)
+        #expect(OsbridgeProtocol.isFileSizeAllowed(0))
+        #expect(OsbridgeProtocol.isFileSizeAllowed(OsbridgeProtocol.maxFileBytes))
+        #expect(OsbridgeProtocol.isFileSizeAllowed(OsbridgeProtocol.maxFileBytes + 1) == false)
+        #expect(OsbridgeProtocol.isFileSizeAllowed(-1) == false)
+    }
+
     @Test func rejectsEmptyChatPacket() {
         let json = """
         {"type":"osbridge:chat","id":"msg-2","senderId":"mac-1","senderName":"Mac","text":"   ","at":1}

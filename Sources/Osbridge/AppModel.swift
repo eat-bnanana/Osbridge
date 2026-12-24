@@ -41,6 +41,8 @@ final class AppModel {
     var language: AppLanguage = .system
     var incomingRequest: IncomingReceiveRequest?
     var lastReceivedRecord: TransferRecord?
+    var lastSentSummary: SendCompletionSummary?
+    var pendingCameFromFolder = false
     var pendingDeleteLocalFile: TransferRecord?
     var showClearHistoryConfirm = false
     var isCheckingForUpdates = false
@@ -93,6 +95,10 @@ final class AppModel {
 
     var pendingTotalBytes: Int64 {
         pendingFiles.reduce(0) { $0 + $1.size }
+    }
+
+    var shouldRecommendArchive: Bool {
+        pendingCameFromFolder || pendingFiles.count >= OsbridgeProtocol.archiveRecommendFileCount
     }
 
     var networkStatus: NetworkStatus {
@@ -636,6 +642,11 @@ final class AppModel {
         }
         do {
             let files = try ClipboardService.materialize()
+            let oversized = FileOps.oversizedFiles(in: files)
+            if !oversized.isEmpty {
+                lastError = l10n.oversizedFilesRejected(oversized.count, limit: OsbridgeProtocol.maxFileSizeText)
+                return
+            }
             send(files: files, to: device, clearPending: false)
         } catch {
             lastError = (error as? LocalizedError)?.errorDescription ?? OsbridgeError.unsupportedClipboard.localizedDescription
@@ -655,12 +666,27 @@ final class AppModel {
 
     func addFiles(_ urls: [URL]) {
         do {
+            let fromFolder = FileOps.containsDirectory(urls)
             let items = try FileOps.collectItems(from: urls).filter { !$0.isDirectory }
-            for item in items where pendingFiles.contains(where: { $0.url == item.url }) == false {
+            let oversized = FileOps.oversizedFiles(in: items)
+            let accepted = items.filter { OsbridgeProtocol.isFileSizeAllowed($0.size) }
+            for item in accepted where pendingFiles.contains(where: { $0.url == item.url }) == false {
                 pendingFiles.append(item)
+            }
+            if fromFolder {
+                pendingCameFromFolder = true
             }
             if selectedDevice != nil {
                 sendStep = 2
+            }
+            if !oversized.isEmpty {
+                lastNotice = nil
+                lastError = l10n.oversizedFilesRejected(oversized.count, limit: OsbridgeProtocol.maxFileSizeText)
+            } else if fromFolder {
+                lastError = nil
+                lastNotice = l10n.folderExpandedHint
+            } else if accepted.isEmpty {
+                lastError = CopyText.fileMissing
             }
         } catch {
             lastError = CopyText.fileMissing
@@ -670,6 +696,9 @@ final class AppModel {
     func removePending(_ item: LocalFileItem) {
         guard sendPhase != .sending else { return }
         pendingFiles.removeAll { $0.url == item.url }
+        if pendingFiles.isEmpty {
+            pendingCameFromFolder = false
+        }
     }
 
     func cancelSend() {
@@ -699,6 +728,11 @@ final class AppModel {
             lastError = CopyText.fileMissing
             return
         }
+        let oversized = FileOps.oversizedFiles(in: pendingFiles)
+        if !oversized.isEmpty {
+            lastError = l10n.oversizedFilesRejected(oversized.count, limit: OsbridgeProtocol.maxFileSizeText)
+            return
+        }
         let files = pendingFiles
         send(files: files, to: device)
     }
@@ -716,6 +750,11 @@ final class AppModel {
         }
         do {
             let files = try FileOps.collectItems(from: urls).filter { !$0.isDirectory }
+            let oversized = FileOps.oversizedFiles(in: files)
+            if !oversized.isEmpty {
+                lastError = l10n.oversizedFilesRejected(oversized.count, limit: OsbridgeProtocol.maxFileSizeText)
+                return
+            }
             send(files: files, to: device)
         } catch {
             lastError = CopyText.fileMissing
@@ -755,6 +794,15 @@ final class AppModel {
 
     func dismissReceivedBanner() {
         lastReceivedRecord = nil
+    }
+
+    func dismissSentBanner() {
+        lastSentSummary = nil
+    }
+
+    func openHistoryFromBanner() {
+        sidebar = .history
+        lastSentSummary = nil
     }
 
     func deleteRecord(_ record: TransferRecord) {
@@ -899,6 +947,8 @@ final class AppModel {
         Task {
             var allSucceeded = true
             var stoppedEarly = false
+            var succeededCount = 0
+            var succeededBytes: Int64 = 0
             for file in files {
                 if session.isCancelled {
                     stoppedEarly = true
@@ -944,7 +994,8 @@ final class AppModel {
                     record.bytesPerSecond = 0
                     record.finishedAt = Date()
                     upsert(record)
-                    NotificationService.notify(title: L10n.current.sendCompletedTitle, body: L10n.current.sentToDevice(file: file.url.lastPathComponent, device: device.name))
+                    succeededCount += 1
+                    succeededBytes += file.size
                 } catch {
                     allSucceeded = false
                     let cancelled = session.isCancelled || Self.isCancelled(error)
@@ -972,8 +1023,21 @@ final class AppModel {
             } else if allSucceeded {
                 if clearPending {
                     pendingFiles = []
+                    pendingCameFromFolder = false
                 }
                 sendPhase = .completed
+                lastSentSummary = SendCompletionSummary(
+                    deviceName: device.name,
+                    fileCount: succeededCount,
+                    totalBytes: succeededBytes
+                )
+                let body: String
+                if succeededCount == 1, let file = files.first {
+                    body = L10n.current.sentToDevice(file: file.url.lastPathComponent, device: device.name)
+                } else {
+                    body = L10n.current.sentFilesToDevice(count: succeededCount, device: device.name)
+                }
+                NotificationService.notify(title: L10n.current.sendCompletedTitle, body: body)
                 try? await Task.sleep(nanoseconds: 1_400_000_000)
                 if sendPhase == .completed {
                     sendPhase = .idle

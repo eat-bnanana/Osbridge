@@ -27,6 +27,9 @@ struct LocalizationTests {
         #expect(l10n.cancelSending == "Cancel sending")
         #expect(l10n.waitingForAccept == "Waiting for accept")
         #expect(l10n.acceptTimedOut == "The other device did not accept in time. Sending stopped.")
+        #expect(l10n.fileTooLarge("8 GB") == "A single file cannot exceed 8 GB. Split it and try again.")
+        #expect(l10n.viewHistory == "View history")
+        #expect(l10n.archiveRecommendedHint.contains("archive"))
     }
 
     @Test func chineseCopyIsAvailable() {
@@ -52,6 +55,9 @@ struct LocalizationTests {
         #expect(l10n.cancelSending == "取消发送")
         #expect(l10n.waitingForAccept == "等待对方接收")
         #expect(l10n.acceptTimedOut == "对方长时间未接收，发送已停止。")
+        #expect(l10n.fileTooLarge("8 GB") == "单个文件不能超过 8 GB，请拆分后再发送。")
+        #expect(l10n.viewHistory == "查看记录")
+        #expect(l10n.fileSizeLimitHint.contains("压缩包"))
     }
 
     @Test func languagePreferenceResolvesExplicitChoices() {

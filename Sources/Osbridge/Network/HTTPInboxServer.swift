@@ -145,6 +145,11 @@ final class HTTPInboxServer: @unchecked Sendable {
             return
         }
 
+        if !OsbridgeProtocol.isFileSizeAllowed(contentLength) {
+            respond(connection, status: 413, body: #"{"ok":false,"error":"too large"}"#)
+            return
+        }
+
         let fileName: String
         do {
             fileName = try FilenameCodec.sanitize(rawName)
