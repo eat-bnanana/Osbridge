@@ -76,6 +76,7 @@ struct L10n {
     var overview: String { pick("概览", "Overview") }
     var sendFiles: String { pick("发送文件", "Send") }
     var chatRoom: String { pick("聊天室", "Chat") }
+    var privateChat: String { pick("私聊", "Direct") }
     var history: String { pick("传输记录", "History") }
     var settings: String { pick("设置", "Settings") }
 
@@ -306,10 +307,23 @@ struct L10n {
 
     var enterChatRoom: String { pick("进入聊天室", "Enter chat") }
     var chatMembers: String { pick("聊天室成员", "People in chat") }
+    var chatConversations: String { pick("会话", "Conversations") }
     var chatYou: String { pick("我", "You") }
     var chatEmptyTitle: String { pick("还没有消息", "No messages yet") }
     var chatEmptyHint: String { pick("进入聊天室后，可以直接给局域网里的设备发文字消息。", "Once you enter the chat room, you can send text messages to devices on the local network.") }
+    var privateChatEmptyHint: String { pick("选择一台设备后，可以单独给对方发消息和表情。", "Choose a device to send private messages and emoji.") }
     var chatPlaceholder: String { pick("输入消息，按回车发送", "Type a message and press Return") }
+    var privateChatPlaceholder: String { pick("发私信，按回车发送", "Type a private message and press Return") }
+    var emojiPicker: String { pick("表情", "Emoji") }
+    var moreEmoji: String { pick("更多表情…", "More emoji…") }
+    var broadcastChatHint: String { pick("发给当前在线的所有设备", "Send to all online devices") }
+    func privateChatWith(_ name: String) -> String {
+        pick("与 \(name) 私聊", "Direct chat with \(name)")
+    }
+    func privateChatNotificationTitle(_ name: String) -> String {
+        pick("\(name) 发来私信", "\(name) sent a private message")
+    }
+    var chatPeerOffline: String { pick("对方当前离线，暂时不能发送。", "The other device is offline. Messages cannot be sent right now.") }
     var sendChat: String { pick("发送", "Send") }
     var chatSending: String { pick("发送中", "Sending") }
     var chatFailed: String { pick("发送失败", "Failed") }
@@ -472,7 +486,7 @@ struct L10n {
     var helpStep2: String { pick("2. 在发送文件页选择对方设备。", "2. On the Send page, choose the other device.") }
     var helpStep3: String { pick("3. 拖入或选择文件后开始发送。也可以读取当前剪切板，发送给指定设备。", "3. Drag in or choose files, then start sending. You can also send the current clipboard to a device.") }
     var helpStep4: String { pick("4. 对方确认接收后，文件会保存到设定目录。", "4. After the other side accepts, the file is saved to the chosen folder.") }
-    var helpStep5: String { pick("5. 打开聊天室后，可以直接发送文字消息。", "5. Open the chat room to send text messages.") }
+    var helpStep5: String { pick("5. 打开聊天室后，可以群发文字和表情，也可以点选一台设备进行私聊。", "5. Open the chat room to broadcast text and emoji, or choose a device for a private chat.") }
     var close: String { pick("关闭", "Close") }
     var transferMenu: String { pick("传输", "Transfer") }
     var chooseFilesToSend: String { pick("选择文件发送…", "Choose files to send…") }

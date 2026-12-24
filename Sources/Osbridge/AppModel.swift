@@ -34,6 +34,9 @@ final class AppModel {
     var chatDraft = ""
     var unreadChatCount = 0
     var isSendingChat = false
+    var selectedChatPeerId: String?
+    var unreadChatByConversation: [String: Int] = [:]
+    private var chatDrafts: [String: String] = [:]
     var autoReceiveFiles = false
     var launchAtLogin = false
     var keepInMenuBar = false
@@ -68,6 +71,55 @@ final class AppModel {
     private var incomingQueue: [IncomingReceiveRequest] = []
     private var incomingWaiters: [UUID: CheckedContinuation<ReceiveDecision, Never>] = [:]
     private let peerState = OSAllocatedUnfairLock(initialState: PeerShareState())
+
+    var selectedChatConversationId: String {
+        selectedChatPeerId ?? ChatConversation.broadcastId
+    }
+
+    var visibleChatMessages: [ChatMessage] {
+        chatMessages.filter { $0.conversationId == selectedChatConversationId }
+    }
+
+    var selectedChatPeer: PeerDevice? {
+        guard let selectedChatPeerId else { return nil }
+        return devices.first { $0.id == selectedChatPeerId }
+    }
+
+    var chatPeers: [PeerDevice] {
+        var seen: Set<String> = []
+        var peers: [PeerDevice] = []
+        for device in devices where seen.insert(device.id).inserted {
+            peers.append(device)
+        }
+        for message in chatMessages where message.isDirect {
+            let peerId = message.conversationId
+            guard seen.insert(peerId).inserted else { continue }
+            peers.append(
+                PeerDevice(
+                    id: peerId,
+                    name: message.isLocal ? (message.recipientName ?? peerId) : message.senderName,
+                    host: "",
+                    port: OsbridgeProtocol.transferPort,
+                    platform: .unknown,
+                    lastSeen: message.sentAt,
+                    isOnline: false
+                )
+            )
+        }
+        return peers.sorted { lhs, rhs in
+            if lhs.isOnline != rhs.isOnline { return lhs.isOnline && !rhs.isOnline }
+            return lhs.name.localizedCaseInsensitiveCompare(rhs.name) == .orderedAscending
+        }
+    }
+
+    var canSendChat: Bool {
+        let hasText = !chatDraft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        guard hasText, !isSendingChat, hasNetwork else { return false }
+        if let peerId = selectedChatPeerId {
+            return devices.contains { $0.id == peerId && $0.isOnline }
+        }
+        return true
+    }
 
     var selectedDevice: PeerDevice? {
         devices.first { $0.id == selectedDeviceId && $0.isOnline }
@@ -526,7 +578,27 @@ final class AppModel {
 
     func openChatRoom() {
         sidebar = .chat
-        unreadChatCount = 0
+        markCurrentChatRead()
+    }
+
+    func markChatVisible() {
+        markCurrentChatRead()
+    }
+
+    func selectBroadcastChat() {
+        switchChatConversation(nil)
+    }
+
+    func selectPrivateChat(_ peerId: String) {
+        switchChatConversation(peerId)
+    }
+
+    func insertChatEmoji(_ emoji: String) {
+        chatDraft += emoji
+    }
+
+    func unreadCount(for conversationId: String) -> Int {
+        unreadChatByConversation[conversationId] ?? 0
     }
 
     func sendChatMessage() {
@@ -545,13 +617,22 @@ final class AppModel {
         }
         guard !isSendingChat else { return }
 
+        let recipient = selectedChatPeer
+        if selectedChatPeerId != nil {
+            guard let recipient, recipient.isOnline else {
+                lastError = CopyText.deviceOffline
+                return
+            }
+        }
+
         let packet = ChatPacket(
             type: OsbridgeProtocol.chatType,
             id: UUID().uuidString,
             senderId: deviceId,
             senderName: deviceName,
             text: text,
-            at: Int64(Date().timeIntervalSince1970 * 1000)
+            at: Int64(Date().timeIntervalSince1970 * 1000),
+            recipientId: recipient?.id
         )
         var message = ChatMessage(
             id: packet.id,
@@ -560,12 +641,20 @@ final class AppModel {
             text: packet.text,
             sentAt: Date(),
             isLocal: true,
-            status: .sending
+            status: .sending,
+            recipientId: recipient?.id,
+            recipientName: recipient?.name
         )
         chatDraft = ""
+        chatDrafts[selectedChatConversationId] = ""
         appendChat(message)
 
-        let peers = onlineDevices
+        let peers: [PeerDevice]
+        if let recipient {
+            peers = [recipient]
+        } else {
+            peers = onlineDevices
+        }
         if peers.isEmpty {
             message.status = .sent
             updateChat(message)
@@ -1050,22 +1139,48 @@ final class AppModel {
 
     private func handleIncomingChat(_ packet: ChatPacket) {
         guard packet.senderId != deviceId else { return }
-        guard chatMessages.contains(where: { $0.id == packet.id }) == false else { return }
-        appendChat(
-            ChatMessage(
-                id: packet.id,
-                senderId: packet.senderId,
-                senderName: packet.senderName,
-                text: packet.text,
-                sentAt: Date(timeIntervalSince1970: TimeInterval(packet.at) / 1000),
-                isLocal: false,
-                status: .sent
-            )
-        )
-        if sidebar != .chat {
-            unreadChatCount += 1
-            NotificationService.notify(title: packet.senderName, body: packet.text)
+        if let recipientId = packet.recipientId, recipientId != deviceId {
+            return
         }
+        guard chatMessages.contains(where: { $0.id == packet.id }) == false else { return }
+        let message = ChatMessage(
+            id: packet.id,
+            senderId: packet.senderId,
+            senderName: packet.senderName,
+            text: packet.text,
+            sentAt: Date(timeIntervalSince1970: TimeInterval(packet.at) / 1000),
+            isLocal: false,
+            status: .sent,
+            recipientId: packet.recipientId,
+            recipientName: packet.isDirect ? deviceName : nil
+        )
+        appendChat(message)
+        let viewingConversation = sidebar == .chat && selectedChatConversationId == message.conversationId
+        if viewingConversation {
+            markCurrentChatRead()
+        } else {
+            unreadChatByConversation[message.conversationId, default: 0] += 1
+            refreshUnreadChatCount()
+            let title = packet.isDirect ? l10n.privateChatNotificationTitle(packet.senderName) : packet.senderName
+            NotificationService.notify(title: title, body: packet.text)
+        }
+    }
+
+    private func switchChatConversation(_ peerId: String?) {
+        chatDrafts[selectedChatConversationId] = chatDraft
+        selectedChatPeerId = peerId
+        chatDraft = chatDrafts[selectedChatConversationId] ?? ""
+        sidebar = .chat
+        markCurrentChatRead()
+    }
+
+    private func markCurrentChatRead() {
+        unreadChatByConversation[selectedChatConversationId] = 0
+        refreshUnreadChatCount()
+    }
+
+    private func refreshUnreadChatCount() {
+        unreadChatCount = unreadChatByConversation.values.reduce(0, +)
     }
 
     private func appendChat(_ message: ChatMessage) {

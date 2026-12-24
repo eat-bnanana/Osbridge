@@ -52,8 +52,9 @@ Windows 端 `platform` 使用 `windows`。接收端应兼容字段大小写差�
 - `POST /api/chat`
 - `Content-Type: application/json`
 - 成功状态码：`200`
-- 文本最长 4000 字
+- 文本最长 4000 字，可包含表情
 - 只接受局域网和本机回环连接
+- 可选字段 `recipientId`：有值时表示私聊，只应发给该设备；接收端若发现目标不是本机则忽略
 
 ```json
 {
@@ -61,9 +62,10 @@ Windows 端 `platform` 使用 `windows`。接收端应兼容字段大小写差�
   "id": "message-id",
   "senderId": "stable-device-id",
   "senderName": "MacBook Pro",
-  "text": "hello",
-  "at": 1710000000000
+  "text": "hello 😀",
+  "at": 1710000000000,
+  "recipientId": "optional-target-device-id"
 }
 ```
 
-发送端会把同一条消息 POST 给当前在线的附近设备。接收端按 `id` 去重。
+没有 `recipientId` 时，发送端会把同一条消息 POST 给当前在线的附近设备。有 `recipientId` 时只 POST 给对应设备。接收端按 `id` 去重。

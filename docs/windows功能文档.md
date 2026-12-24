@@ -69,6 +69,8 @@ Mac 1.4.0 发送剪切板时，会把文本、图片、PDF 或 Finder 文件转�
 
 Mac 1.5.0 的聊天消息使用同一 TCP 端口 `48921` 的 `POST /api/chat`。Windows 若尚未实现该接口，Mac 仍可传文件；要实现互通聊天，需要接收并展示 JSON 文字消息。
 
+Mac 1.7.0 起，聊天支持表情，并可用可选字段 `recipientId` 进行设备私聊。没有该字段时仍按聊天室广播处理；有该字段且目标不是本机时，应忽略这条消息。
+
 Windows 关于页应显示自己的版本号，以及协议版本 `osbridge-lan-v1`。检查更新时读取 GitHub 最新 Release 的 tag，与本机 Windows 版本比较。
 
 ---

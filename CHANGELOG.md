@@ -2,6 +2,16 @@
 
 本文件记录 Osbridge 的版本变化。版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [1.7.0] - 2026-12-24
+
+在 1.6.0 的基础上加入设备私聊和表情发送。
+
+### 新增
+
+- 可以点选一台附近设备进行私聊，消息只发给对方
+- 聊天输入框支持选择表情，也可以发送系统表情
+- 私聊和聊天室分别统计未读消息
+
 ## [1.6.0] - 2026-12-24
 
 在 1.5.2 的基础上补上传输完成提醒，并限制单个文件大小。
@@ -116,6 +126,7 @@
 - 暂不支持暂停、继续和断点续传
 - 应用使用本地签名，首次打开时 macOS 可能提示无法验证开发者
 
+[1.7.0]: https://github.com/eat-bnanana/Osbridge/releases/tag/v1.7.0
 [1.6.0]: https://github.com/eat-bnanana/Osbridge/releases/tag/v1.6.0
 [1.5.2]: https://github.com/eat-bnanana/Osbridge/releases/tag/v1.5.2
 [1.5.1]: https://github.com/eat-bnanana/Osbridge/releases/tag/v1.5.1

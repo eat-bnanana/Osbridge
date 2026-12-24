@@ -262,6 +262,10 @@ enum ChatSendStatus: String, Codable, Hashable {
     case failed
 }
 
+enum ChatConversation {
+    static let broadcastId = "broadcast"
+}
+
 struct ChatMessage: Identifiable, Hashable, Codable {
     var id: String
     var senderId: String
@@ -270,6 +274,56 @@ struct ChatMessage: Identifiable, Hashable, Codable {
     var sentAt: Date
     var isLocal: Bool
     var status: ChatSendStatus
+    var recipientId: String? = nil
+    var recipientName: String? = nil
+
+    var isDirect: Bool {
+        !(recipientId ?? "").isEmpty
+    }
+
+    var conversationId: String {
+        guard isDirect else { return ChatConversation.broadcastId }
+        return isLocal ? (recipientId ?? ChatConversation.broadcastId) : senderId
+    }
+
+    enum CodingKeys: String, CodingKey {
+        case id, senderId, senderName, text, sentAt, isLocal, status, recipientId, recipientName
+    }
+
+    init(
+        id: String,
+        senderId: String,
+        senderName: String,
+        text: String,
+        sentAt: Date,
+        isLocal: Bool,
+        status: ChatSendStatus,
+        recipientId: String? = nil,
+        recipientName: String? = nil
+    ) {
+        self.id = id
+        self.senderId = senderId
+        self.senderName = senderName
+        self.text = text
+        self.sentAt = sentAt
+        self.isLocal = isLocal
+        self.status = status
+        self.recipientId = recipientId
+        self.recipientName = recipientName
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        id = try container.decode(String.self, forKey: .id)
+        senderId = try container.decode(String.self, forKey: .senderId)
+        senderName = try container.decode(String.self, forKey: .senderName)
+        text = try container.decode(String.self, forKey: .text)
+        sentAt = try container.decode(Date.self, forKey: .sentAt)
+        isLocal = try container.decode(Bool.self, forKey: .isLocal)
+        status = try container.decode(ChatSendStatus.self, forKey: .status)
+        recipientId = try container.decodeIfPresent(String.self, forKey: .recipientId)
+        recipientName = try container.decodeIfPresent(String.self, forKey: .recipientName)
+    }
 }
 
 enum NetworkStatus {

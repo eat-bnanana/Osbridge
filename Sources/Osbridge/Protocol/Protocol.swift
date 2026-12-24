@@ -19,7 +19,7 @@ enum OsbridgeProtocol {
     static let acceptTimeout: TimeInterval = 60
     static let acceptResponseTimeout: TimeInterval = 65
     static let platform = "darwin"
-    static let appVersion = "1.6.0"
+    static let appVersion = "1.7.0"
 
     static func isFileSizeAllowed(_ size: Int64) -> Bool {
         size >= 0 && size <= maxFileBytes
@@ -136,6 +136,11 @@ struct ChatPacket: Codable, Equatable {
     var senderName: String
     var text: String
     var at: Int64
+    var recipientId: String? = nil
+
+    var isDirect: Bool {
+        !(recipientId ?? "").isEmpty
+    }
 
     static func parse(_ data: Data) -> ChatPacket? {
         if let packet = try? JSONDecoder().decode(ChatPacket.self, from: data) {
@@ -153,13 +158,15 @@ struct ChatPacket: Codable, Equatable {
         let senderName = stringValue(dict, keys: ["senderName", "SenderName", "sender", "Sender"]) ?? ""
         let text = stringValue(dict, keys: ["text", "Text", "message", "Message"]) ?? ""
         let at = int64Value(dict, keys: ["at", "At", "timestamp", "Timestamp"]) ?? Int64(Date().timeIntervalSince1970 * 1000)
+        let recipientId = stringValue(dict, keys: ["recipientId", "RecipientId", "recipient_id", "toId", "ToId"])
         return ChatPacket(
             type: type,
             id: id,
             senderId: senderId,
             senderName: senderName,
             text: text,
-            at: at
+            at: at,
+            recipientId: recipientId
         ).normalized()
     }
 
@@ -180,6 +187,8 @@ struct ChatPacket: Codable, Equatable {
         copy.senderId = trimmedSenderId
         copy.senderName = trimmedSenderName
         copy.text = trimmedText
+        let trimmedRecipient = recipientId?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        copy.recipientId = trimmedRecipient.isEmpty ? nil : trimmedRecipient
         return copy
     }
 

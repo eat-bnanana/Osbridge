@@ -67,6 +67,26 @@ struct ProtocolTests {
         let data = try JSONEncoder().encode(packet)
         let decoded = ChatPacket.parse(data)
         #expect(decoded == packet)
+        #expect(decoded?.recipientId == nil)
+    }
+
+    @Test func parsesDirectChatPacketAndEmoji() {
+        let json = """
+        {"type":"osbridge:chat","id":"dm-1","senderId":"mac-1","senderName":"MacBook Pro","text":"你好 😀","at":1710000000000,"recipientId":"win-1"}
+        """
+        let packet = ChatPacket.parse(Data(json.utf8))
+        #expect(packet?.isDirect == true)
+        #expect(packet?.recipientId == "win-1")
+        #expect(packet?.text == "你好 😀")
+    }
+
+    @Test func parsesWindowsStyleDirectChatPacket() {
+        let json = """
+        {"Type":"chat","Id":"win-dm","SenderId":"win-1","SenderName":"Windows PC","Text":"👍","At":"1710000000000","RecipientId":"mac-1"}
+        """
+        let packet = ChatPacket.parse(Data(json.utf8))
+        #expect(packet?.recipientId == "mac-1")
+        #expect(packet?.text == "👍")
     }
 
     @Test func parsesWindowsStyleChatPacket() {

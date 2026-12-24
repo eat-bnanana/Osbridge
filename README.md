@@ -16,7 +16,7 @@
   <img src="https://img.shields.io/badge/Swift-5.9%2B-F05138?logo=swift&logoColor=white" alt="Swift">
   <img src="https://img.shields.io/badge/protocol-osbridge--lan--v1-6B5CE7" alt="Protocol">
   <a href="CHANGELOG.md">
-    <img src="https://img.shields.io/badge/changelog-1.6.0-2CB574" alt="Changelog">
+    <img src="https://img.shields.io/badge/changelog-1.7.0-2CB574" alt="Changelog">
   </a>
 </p>
 
@@ -43,7 +43,8 @@ Osbridge 面向同一 Wi-Fi 或有线网络里的电脑。打开应用后，它�
 - **自动发现设备**：UDP 广播查找附近的 Mac / Windows 设备
 - **多文件发送**：一次选择多个文件，按队列依次发送
 - **发送剪切板**：读取当前剪切板中的文本、图片、PDF 或文件，发送给指定设备
-- **聊天室**：进入局域网聊天室，向附近设备发送文字消息
+- **聊天室**：进入局域网聊天室，向附近设备发送文字和表情
+- **设备私聊**：点选一台设备单独聊天，消息只发给对方
 - **Finder 拖拽**：把文件拖进窗口即可加入发送队列
 - **传输进度**：显示进度、速度和剩余时间
 - **完成提醒**：发送完成后窗口顶部会提示结果，并可打开传输记录；接收完成后会提示文件已保存，可直接打开所在文件夹。系统通知可用时也会弹出通知，通知不可用时会播放提示音
@@ -66,7 +67,7 @@ Osbridge 面向同一 Wi-Fi 或有线网络里的电脑。打开应用后，它�
 
 前往 [Releases](https://github.com/eat-bnanana/Osbridge/releases/latest) 下载最新的 macOS 安装包。
 
-1. 下载 `Osbridge-1.6.0-macOS.zip`
+1. 下载 `Osbridge-1.7.0-macOS.zip`
 2. 解压后把 `Osbridge.app` 拖到「应用程序」
 3. 首次打开时，如果系统提示无法验证开发者，请在 Finder 中右键应用，选择「打开」
 4. 系统询问局域网权限时，选择允许；如果之前没有允许，可在设置中重新申请
@@ -105,7 +106,7 @@ swift test --disable-sandbox
 3. 在「发送文件」中选择对方设备。
 4. 添加文件，点击「开始发送」。也可以读取当前剪切板，发送给已选设备。单个文件不能超过 8 GB；文件夹和大量小文件建议先打成压缩包。
 5. 接收方确认后，文件会保存到设定目录。默认目录是 `~/Downloads/Osbridge`。发送或接收完成后，窗口顶部会显示提醒。
-6. 打开「聊天室」，输入文字后发送，附近已打开 Osbridge 的设备可以收到消息。
+6. 打开「聊天室」，可以给所有在线设备发文字或表情；点选某一台设备后，可以单独私聊。
 
 如果一直看不到对方设备，请检查：
 
@@ -121,7 +122,7 @@ swift test --disable-sandbox
 | --- | --- |
 | 概览 | 查看网络状态、附近设备和最近传输 |
 | 发送文件 | 选择接收设备，添加文件或发送剪切板 |
-| 聊天室 | 进入局域网聊天室并发送文字消息 |
+| 聊天室 | 进入局域网聊天室，群发或与指定设备私聊，并可发送表情 |
 | 传输记录 | 查看发送和接收历史 |
 | 设置 | 管理本机名称、保存位置和接收偏好 |
 
@@ -172,7 +173,7 @@ Osbridge/
 
 ## 版本
 
-当前版本是 **1.6.0**。各版本变化见 [CHANGELOG.md](CHANGELOG.md)，安装包见 [Releases](https://github.com/eat-bnanana/Osbridge/releases)。
+当前版本是 **1.7.0**。各版本变化见 [CHANGELOG.md](CHANGELOG.md)，安装包见 [Releases](https://github.com/eat-bnanana/Osbridge/releases)。
 
 ## 文档
 

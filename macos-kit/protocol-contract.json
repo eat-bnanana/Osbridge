@@ -50,7 +50,8 @@
       "senderId": "stable-device-id",
       "senderName": "MacBook Pro",
       "text": "hello",
-      "at": 1710000000000
+      "at": 1710000000000,
+      "recipientId": "optional-target-device-id"
     }
   }
 }
