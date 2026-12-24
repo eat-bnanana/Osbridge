@@ -114,4 +114,20 @@ struct ProtocolTests {
         """
         #expect(ChatPacket.parse(Data(json.utf8)) == nil)
     }
+
+    @Test func skipsTunnelAndFakeIPAddresses() {
+        #expect(LocalNetwork.isUsableLANAddress(interfaceName: "en0", address: "192.168.1.55"))
+        #expect(LocalNetwork.isUsableLANAddress(interfaceName: "utun4", address: "198.18.0.1") == false)
+        #expect(LocalNetwork.isUsableLANAddress(interfaceName: "awdl0", address: "192.168.1.55") == false)
+        #expect(LocalNetwork.isUsableLANAddress(interfaceName: "en0", address: "169.254.1.1") == false)
+        #expect(LocalNetwork.isUsableLANAddress(interfaceName: "en0", address: "198.18.0.1") == false)
+    }
+
+    @Test func ipv4AddressesReturnsPromptly() {
+        let started = Date()
+        let addresses = LocalNetwork.ipv4Addresses()
+        #expect(Date().timeIntervalSince(started) < 1)
+        #expect(addresses.contains(where: { $0.hasPrefix("198.18.") || $0.hasPrefix("198.19.") }) == false)
+        #expect(LocalNetwork.primaryIPv4().isEmpty == false)
+    }
 }

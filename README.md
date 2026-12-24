@@ -16,7 +16,7 @@
   <img src="https://img.shields.io/badge/Swift-5.9%2B-F05138?logo=swift&logoColor=white" alt="Swift">
   <img src="https://img.shields.io/badge/protocol-osbridge--lan--v1-6B5CE7" alt="Protocol">
   <a href="CHANGELOG.md">
-    <img src="https://img.shields.io/badge/changelog-1.7.0-2CB574" alt="Changelog">
+    <img src="https://img.shields.io/badge/changelog-1.7.1-2CB574" alt="Changelog">
   </a>
 </p>
 
@@ -67,7 +67,7 @@ Osbridge 面向同一 Wi-Fi 或有线网络里的电脑。打开应用后，它�
 
 前往 [Releases](https://github.com/eat-bnanana/Osbridge/releases/latest) 下载最新的 macOS 安装包。
 
-1. 下载 `Osbridge-1.7.0-macOS.zip`
+1. 下载 `Osbridge-1.7.1-macOS.zip`
 2. 解压后把 `Osbridge.app` 拖到「应用程序」
 3. 首次打开时，如果系统提示无法验证开发者，请在 Finder 中右键应用，选择「打开」
 4. 系统询问局域网权限时，选择允许；如果之前没有允许，可在设置中重新申请
@@ -173,7 +173,7 @@ Osbridge/
 
 ## 版本
 
-当前版本是 **1.7.0**。各版本变化见 [CHANGELOG.md](CHANGELOG.md)，安装包见 [Releases](https://github.com/eat-bnanana/Osbridge/releases)。
+当前版本是 **1.7.1**。各版本变化见 [CHANGELOG.md](CHANGELOG.md)，安装包见 [Releases](https://github.com/eat-bnanana/Osbridge/releases)。
 
 ## 文档
 

@@ -2,6 +2,14 @@
 
 本文件记录 Osbridge 的版本变化。版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [1.7.1] - 2026-12-24
+
+修复开启代理或 VPN 后，应用启动卡住、窗口无法打开的问题。
+
+### 修复
+
+- 枚举本机网卡时会跳过 `utun`、`198.18.0.0/15` 等代理地址，并继续检查其余网卡，避免启动时一直无响应
+
 ## [1.7.0] - 2026-12-24
 
 在 1.6.0 的基础上加入设备私聊和表情发送。
@@ -126,6 +134,7 @@
 - 暂不支持暂停、继续和断点续传
 - 应用使用本地签名，首次打开时 macOS 可能提示无法验证开发者
 
+[1.7.1]: https://github.com/eat-bnanana/Osbridge/releases/tag/v1.7.1
 [1.7.0]: https://github.com/eat-bnanana/Osbridge/releases/tag/v1.7.0
 [1.6.0]: https://github.com/eat-bnanana/Osbridge/releases/tag/v1.6.0
 [1.5.2]: https://github.com/eat-bnanana/Osbridge/releases/tag/v1.5.2

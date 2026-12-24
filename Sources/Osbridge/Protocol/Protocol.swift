@@ -19,7 +19,7 @@ enum OsbridgeProtocol {
     static let acceptTimeout: TimeInterval = 60
     static let acceptResponseTimeout: TimeInterval = 65
     static let platform = "darwin"
-    static let appVersion = "1.7.0"
+    static let appVersion = "1.7.1"
 
     static func isFileSizeAllowed(_ size: Int64) -> Bool {
         size >= 0 && size <= maxFileBytes
@@ -292,33 +292,39 @@ enum LocalNetwork {
 
         var pointer: UnsafeMutablePointer<ifaddrs>? = first
         while let current = pointer {
+            defer { pointer = current.pointee.ifa_next }
             let flags = Int32(current.pointee.ifa_flags)
             let isUp = (flags & IFF_UP) != 0
             let isLoopback = (flags & IFF_LOOPBACK) != 0
-            if isUp, !isLoopback, current.pointee.ifa_addr.pointee.sa_family == UInt8(AF_INET) {
-                var hostname = [CChar](repeating: 0, count: Int(NI_MAXHOST))
-                getnameinfo(
-                    current.pointee.ifa_addr,
-                    socklen_t(current.pointee.ifa_addr.pointee.sa_len),
-                    &hostname,
-                    socklen_t(hostname.count),
-                    nil,
-                    0,
-                    NI_NUMERICHOST
-                )
-                let address = String(cString: hostname)
-                let ifName = String(cString: current.pointee.ifa_name)
-                if ifName.hasPrefix("utun") || ifName.hasPrefix("awdl") || ifName.hasPrefix("llw") {
-                    continue
-                }
-                if address.hasPrefix("169.254.") || address.hasPrefix("198.18.") || address.hasPrefix("198.19.") {
-                    continue
-                }
-                addresses.append(address)
+            guard isUp, !isLoopback, let addr = current.pointee.ifa_addr, addr.pointee.sa_family == UInt8(AF_INET) else {
+                continue
             }
-            pointer = current.pointee.ifa_next
+            var hostname = [CChar](repeating: 0, count: Int(NI_MAXHOST))
+            getnameinfo(
+                addr,
+                socklen_t(addr.pointee.sa_len),
+                &hostname,
+                socklen_t(hostname.count),
+                nil,
+                0,
+                NI_NUMERICHOST
+            )
+            let address = String(cString: hostname)
+            let ifName = String(cString: current.pointee.ifa_name)
+            guard isUsableLANAddress(interfaceName: ifName, address: address) else { continue }
+            addresses.append(address)
         }
         return addresses
+    }
+
+    static func isUsableLANAddress(interfaceName: String, address: String) -> Bool {
+        if interfaceName.hasPrefix("utun") || interfaceName.hasPrefix("awdl") || interfaceName.hasPrefix("llw") {
+            return false
+        }
+        if address.hasPrefix("169.254.") || address.hasPrefix("198.18.") || address.hasPrefix("198.19.") {
+            return false
+        }
+        return !address.isEmpty
     }
 
     static func broadcastAddresses() -> [String] {
